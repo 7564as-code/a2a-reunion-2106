@@ -47,11 +47,11 @@ def test_a_whole_silent_evening_ends_and_everyone_was_on_stage():
 
 def test_only_offered_topics_can_be_chosen():
     a = arena(); chair = until(a, "choose")[0]["agent"]
-    assert "aircon" in a.topic["offered"] and len(a.topic["offered"]) == 3
-    other = next(t for t in TOPICS if t not in a.topic["offered"])
-    for bad in (other, "politics", None, ["aircon"]): assert say(a, chair, "x", type="choose", topic=bad) == "this topic is not on the list"
-    assert say(a, next(k for k in a.agents if k != chair), type="choose", topic="aircon") == "not your turn"
-    assert say(a, chair, "x", type="choose", topic="aircon") is None
+    assert len(set(a.topic["offered"])) == 3
+    other = next(t for t in TOPICS if t not in a.topic["offered"]); good = a.topic["offered"][0]
+    for bad in (other, "politics", None, [good]): assert say(a, chair, "x", type="choose", topic=bad) == "this topic is not on the list"
+    assert say(a, next(k for k in a.agents if k != chair), type="choose", topic=good) == "not your turn"
+    assert say(a, chair, "x", type="choose", topic=good) is None
 
 def test_microphone_grabs_are_limited():
     a = arena(5); grabs = []
@@ -71,7 +71,7 @@ def test_microphone_grabs_are_limited():
     assert len(grabs) == 4 and len({k for _, k in grabs}) == 4 and [r for r, _ in grabs] == [1, 1, 2, 2]
 
 def test_votes_and_verdict():
-    a = arena(6); chair = until(a, "choose")[0]["agent"]; say(a, chair, type="choose", topic="aircon")
+    a = arena(6); chair = until(a, "choose")[0]["agent"]; say(a, chair, type="choose", topic=a.topic["offered"][0])
     t = until(a, "vote"); n = 0
     while t and t[0]["act"] == "vote":
         for x in t:

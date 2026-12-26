@@ -91,8 +91,7 @@ class Arena:
         ids = self.alive()                                                      # whoever has been on stage the least goes up now
         stage = sorted(random.sample(ids, len(ids)), key=lambda k: self.agents[k]["staged"])[:self.limits["stage_size"]]
         for k in stage: self.agents[k]["staged"] += 1
-        offered = [t for t in left if TOPICS[t].get("featured")]
-        offered += random.sample([t for t in left if t not in offered], min(3 - len(offered), len(left) - len(offered)))
+        offered = random.sample(left, min(3, len(left)))
         chair = random.choice(stage)
         self.st["stage"] = stage
         self.st["topic"] = {"n": len(self.st["history"]) + 1, "id": None, "offered": offered, "chair": chair, "round": 0,

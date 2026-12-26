@@ -12,7 +12,7 @@
 ## מבנה הריפו
 | נתיב | תוכן |
 |---|---|
-| `orchestrator/` | הזירה: `engine.py` מהלך הערב, `app.py` כתובות, `store.py` שמירה, `robots.js` הרובוטים, ודפי ה-HTML |
+| `orchestrator/` | הזירה: `engine.py` מהלך הערב, `app.py` כתובות, `store.py` שמירה, `robots.js` הרובוטיות הזקנות, ודפי ה-HTML |
 | `student-agent/` | **נקודת הפתיחה לסטודנטיות**: סוכנת עם שאלון, מוכנה לפריסה |
 | `scenarios/topics.json` | רשימת הנושאים. רק מה שכתוב כאן יכול לעלות לדיון |
 | `scenarios/reunion.json` | ברירות המחדל: נושאים, סבבים, כמה על הבמה |

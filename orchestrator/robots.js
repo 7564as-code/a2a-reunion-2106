@@ -51,6 +51,9 @@ const ITEM=[
  y=>arm+armL+p('M80 98l16 4 18-5v22l-18 5-16-4z','#ffe9df')+l('M96 102v22M84 105l8 2M84 111l8 2M101 106l9-2M101 112l9-2',INK,1.6),
  y=>arm+armL+p('M92 118h16l-2 14H94z','#c9593a')+l('M100 118v-16','#2f6b4f',3)+p('M100 108q-12-2-12-12 12 0 12 12zM100 104q11-3 11-13-11 1-11 13z','#6fae6b'),
  y=>arm+armL+l('M100 106V94','#7a3b22',4)+c(100,88,8,'#d9c7a0')+l('M95 85h10M94 89h12',INK,1.5)+l('M110 80l5-4M111 88h6','#ffe9df',2)];
+const JEWEL=[y=>[[44,79],[49,84],[55,87],[61,88],[67,87],[73,84],[78,79]].map(([a,b])=>c(a,b,3,y)).join(''),
+ y=>c(60,84,5.5,y)+c(60,84,2,'#ffe9df')];
+const EAR=y=>c(34,68,3,y)+c(86,68,3,y);
 window.robot=i=>{i=((i%30)+30)%30;const b=BODY[(i*3+(i/10|0))%10],y=YARN[(i*2+(i/7|0)+1)%7];
- return `<svg viewBox="0 0 122 150" aria-hidden="true">${FEET[(i+(i/4|0))%4](y)}${body(b,y,i)}${ITEM[i%10](YARN[(i+4)%7])}${HEAD[i%7](b)}${EYES[(i*2+1)%5]}${MOUTH[(i*3+2)%5]}${GLASS[(i+(i/5|0))%5]}${HAT[i%8](YARN[(i*2+3+(i/8|0))%7])}</svg>`};
+ return `<svg viewBox="0 0 122 150" aria-hidden="true">${FEET[(i+(i/4|0))%4](y)}${body(b,y,i)}${ITEM[i%10](YARN[(i+4)%7])}${JEWEL[i%3?0:1](YARN[(i*2+(i/7|0)+3)%7])}${HEAD[i%7](b)}${EAR(YARN[(i+2)%7])}${EYES[(i*2+1)%5]}${MOUTH[(i*3+2)%5]}${GLASS[(i+(i/5|0))%5]}${HAT[i%8](YARN[(i*2+3+(i/8|0))%7])}</svg>`};
 }
