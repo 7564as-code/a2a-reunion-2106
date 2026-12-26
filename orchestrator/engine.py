@@ -1,0 +1,248 @@
+"""The arena of the class reunion: introduces the residents to each other, wakes them up, and shows what they report.
+
+Agents talk DIRECTLY to each other (A2A message/send) and send the arena a copy of every message. The arena never writes
+a line for anybody. It keeps the order of the evening and refuses what breaks the rules (a topic that is not on the list,
+a third microphone grab in one round, a second vote).
+
+The evening:  intro (everybody) -> [choose a topic -> debate rounds -> vote (everybody)] x topics -> farewell (everybody)
+"""
+import hashlib, hmac, json, pathlib, random, secrets, string, time
+
+TOPICS = {t["id"]: t for t in json.loads((pathlib.Path(__file__).parent.parent / "scenarios" / "topics.json").read_text(encoding="utf-8"))}
+ROBOTS = 30                    # how many different robots robots.js can draw
+BATCH = 5                      # votes and farewells: this many agents are woken together
+GRABS_PER_ROUND = 2            # microphone grabs in one round; besides, one per resident per topic
+DOZE = 0.12                    # chance that a resident on stage falls asleep in the middle of her sentence
+MAX_TEXT, MAX_SEALED = 320, 30_000
+
+
+def pair_key(token, room, sender):
+    """Key that ``sender`` uses towards the owner of ``token``. The owner can recompute it, so no token is ever shared."""
+    return hmac.new(token.encode(), f"{room}:{sender}".encode(), hashlib.sha256).hexdigest()
+
+
+def new_room(scenario, group=""):
+    alpha = string.ascii_uppercase + string.digits
+    return {"code": "".join(secrets.choice(alpha) for _ in range(6)), "admin_key": secrets.token_urlsafe(12), "secret": secrets.token_urlsafe(24),
+            "group": group, "scenario": scenario, "agents": {}, "events": [], "seen": [], "status": "lobby", "phase": "lobby",
+            "queue": [], "now": None, "topic": None, "stage": [], "history": [], "lock_until": 0, "result": None, "rev": 0, "created": time.time()}
+
+
+class Arena:
+    """Wraps a serialisable room-state dict."""
+    def __init__(self, state): self.st = state
+    agents = property(lambda self: self.st["agents"])
+    events = property(lambda self: self.st["events"])
+    topic = property(lambda self: self.st["topic"])
+    limits = property(lambda self: self.st["scenario"]["limits"])
+
+    def log(self, kind, **data):
+        self.events.append({"t": round(time.time(), 2), "kind": kind, **{k: v for k, v in data.items() if v not in (None, "")}})
+
+    def register(self, name, endpoint, token, sealed=""):
+        """``sealed`` is the student's questionnaire, encrypted by her own agent. The arena only keeps it and gives it back to her."""
+        aid = f"a{len(self.agents) + 1}"
+        used = {a["robot"] for a in self.agents.values()}
+        self.agents[aid] = dict(name=name, endpoint=endpoint, token=token, sealed=sealed, memory="", intro="", staged=0, failures=0, status="online",
+                                robot=random.choice([i for i in range(ROBOTS) if i not in used] or list(range(ROBOTS))))
+        self.log("register", agent=aid)
+        return aid
+
+    def alive(self): return [k for k, a in self.agents.items() if a["status"] != "dead"]
+
+    # ---------- the order of the evening ----------
+    def start(self):
+        self.st["status"] = "running"; self.log("start"); self._phase("intro", self._everyone("intro"))
+
+    def _everyone(self, act): ids = self.alive(); return [{"agent": k, "act": act} for k in random.sample(ids, len(ids))]
+    def _phase(self, name, queue): self.st["phase"], self.st["queue"] = name, queue
+
+    def next_tasks(self):
+        """Who to wake up now: a list of {agent, act}. Empty when the evening is over."""
+        st = self.st
+        while st["status"] == "running":
+            if not self.alive(): self.finish("no_agents_left"); break
+            st["queue"] = [t for t in st["queue"] if self.agents[t["agent"]]["status"] != "dead"]
+            if st["queue"]:
+                n = BATCH if st["queue"][0]["act"] in ("vote", "farewell") else 1
+                tasks, st["queue"] = st["queue"][:n], st["queue"][n:]
+                return tasks
+            self._advance()
+        return []
+
+    def _advance(self):
+        phase = self.st["phase"]
+        if phase == "intro": self._new_topic()
+        elif phase == "choose":
+            if not self.topic["id"]: self._pick(self.topic["offered"][0]); self.log("auto_topic", topic=self.topic["id"])      # the chooser was silent
+            self._debate_round()
+        elif phase == "debate":
+            if self.topic["round"] < self.limits["debate_rounds"]: self._debate_round()
+            else: self._phase("vote", self._everyone("vote"))
+        elif phase == "vote": self._verdict(); self._new_topic()
+        else: self.finish("done")
+
+    def _new_topic(self):
+        used = {h["id"] for h in self.st["history"]}
+        left = [t for t in TOPICS if t not in used]
+        if len(self.st["history"]) >= self.limits["topics"] or not left:
+            self.st["topic"], self.st["stage"] = None, []
+            return self._phase("farewell", self._everyone("farewell"))
+        ids = self.alive()                                                      # whoever has been on stage the least goes up now
+        stage = sorted(random.sample(ids, len(ids)), key=lambda k: self.agents[k]["staged"])[:self.limits["stage_size"]]
+        for k in stage: self.agents[k]["staged"] += 1
+        offered = [t for t in left if TOPICS[t].get("featured")]
+        offered += random.sample([t for t in left if t not in offered], min(3 - len(offered), len(left) - len(offered)))
+        chair = random.choice(stage)
+        self.st["stage"] = stage
+        self.st["topic"] = {"n": len(self.st["history"]) + 1, "id": None, "offered": offered, "chair": chair, "round": 0,
+                            "grabbed": [], "round_grabs": 0, "pending": None, "stances": {}, "votes": {}}
+        self.log("stage", agents=stage, n=self.topic["n"], chair=chair)
+        self._phase("choose", [{"agent": chair, "act": "choose"}])
+
+    def _pick(self, tid): self.topic["id"] = tid
+
+    def _debate_round(self):
+        t = self.topic; t["round"] += 1; t["round_grabs"] = 0; t["pending"] = None
+        q = [{"agent": k, "act": "debate", **({"doze": True} if random.random() < DOZE else {})} for k in random.sample(self.st["stage"], len(self.st["stage"]))]
+        crowd = [k for k in self.alive() if k not in self.st["stage"]]
+        for k in random.sample(crowd, min(self.limits["hecklers"], len(crowd))): q.insert(random.randint(1, len(q)), {"agent": k, "act": "heckle"})
+        self.log("round", n=t["round"]); self._phase("debate", q)
+
+    def _verdict(self):
+        t, options = self.topic, TOPICS[self.topic["id"]]["options"]
+        count = [sum(v == i for v in t["votes"].values()) for i in range(len(options))]
+        win = [i for i, c in enumerate(count) if c == max(count)] if any(count) else []
+        h = {"id": t["id"], "title": TOPICS[t["id"]]["title"], "options": options, "count": count, "winners": win}
+        self.st["history"].append(h); self.log("verdict", topic=t["id"], count=count, winners=win)
+
+    def finish(self, why):
+        st = self.st; st["status"], st["phase"], st["now"], st["stage"] = "finished", "finished", None, []
+        st["result"] = {"reason": why, "titles": self._titles()}
+        self.log("finish", reason=why)
+
+    def _titles(self):
+        """One funny title per resident, counted from what really happened."""
+        n = lambda ok: {k: sum(1 for e in self.events if e.get("agent") == k and ok(e)) for k in self.agents}
+        wanted = [("חוטפת המיקרופון של המושב", n(lambda e: e["kind"] == "grab")), ("לא זזה מהמיקרופון", n(lambda e: e["kind"] == "refuse")),
+                  ("הנרדמת המצטיינת", n(lambda e: e.get("doze"))), ("שינתה דעה והכחישה", n(lambda e: e.get("flip"))),
+                  ("הקול הכי חזק בקהל", n(lambda e: e["kind"] == "heckle")),
+                  ("הכי הרבה מילים למטר", {k: sum(len(str(e.get("text", "")).split()) for e in self.events if e.get("agent") == k) for k in self.agents})]
+        out = {}
+        for title, score in wanted:
+            best = max((k for k in score if k not in out), key=score.get, default=None)
+            if best and score[best]: out[best] = title
+        return out
+
+    def end_turn(self, tasks, first_event, errors):
+        for t in tasks:
+            aid, error = t["agent"], errors.get(t["agent"]); a = self.agents[aid]
+            if error is None:
+                a["status"], a["failures"] = "online", 0
+                if not any(e.get("agent") == aid for e in self.events[first_event:]): self.log("wait", agent=aid)
+            else:
+                a["failures"] += 1
+                a["status"] = "dead" if a["failures"] > self.limits["max_failures"] else "unresponsive"
+                self.log("agent_error", agent=aid, left=a["status"] == "dead" or None, **error)
+        if self.topic: self.topic["pending"] = None
+
+    # ---------- what the arena tells an agent ----------
+    def public_agent(self, k):
+        a = self.agents[k]
+        return {"id": k, "name": a["name"], "status": a["status"], "robot": a["robot"], "intro": a["intro"], "on_stage": k in self.st["stage"],
+                "stance": (self.topic or {}).get("stances", {}).get(k)}
+
+    def public_topic(self):
+        t = self.topic
+        if not t: return None
+        info = TOPICS[t["id"]] if t["id"] else {}
+        return {"n": t["n"], "of": self.limits["topics"], "id": t["id"], "title": info.get("title"), "question": info.get("question"), "options": info.get("options", []),
+                "offered": [{"id": x, "title": TOPICS[x]["title"], "question": TOPICS[x]["question"]} for x in t["offered"]], "chair": t["chair"],
+                "round": t["round"], "rounds": self.limits["debate_rounds"], "pending": t["pending"],
+                "count": [sum(v == i for v in t["votes"].values()) for i in range(len(info.get("options", [])))]}
+
+    def can_grab(self, aid):
+        t = self.topic
+        return bool(t and t["id"] and self.st["phase"] == "debate" and aid in self.st["stage"] and aid not in t["grabbed"] and t["round_grabs"] < GRABS_PER_ROUND)
+
+    def briefing(self, aid, base, task=None):
+        st, code = self.st, self.st["code"]
+        keep = lambda es: [{k: e[k] for k in ("kind", "agent", "to", "text", "option") if k in e} for e in es]
+        words = [e for e in self.events if e.get("text")]
+        return {"room": code, "you": aid, "status": st["status"], "phase": st["phase"], "act": (task or {}).get("act"), "doze": bool((task or {}).get("doze")),
+                "arena": {"url": f"{base}/api/rooms/{code}/a2a", "key": pair_key(st["secret"], code, aid)},
+                "topic": self.public_topic(), "can_grab": self.can_grab(aid), "history": st["history"],
+                "agents": [{**self.public_agent(k), **({} if k == aid else {"url": a["endpoint"], "key": pair_key(a["token"], code, aid)})} for k, a in self.agents.items()],
+                "messages": keep(words[-24:]), "about_me": keep([e for e in words if e.get("to") == aid][-4:]),
+                "sealed": self.agents[aid]["sealed"], "memory": self.agents[aid]["memory"]}          # only her own, and only she can open them
+
+    # ---------- copies that agents send to the arena ----------
+    def receive(self, aid, msg, text, message_id):
+        """Record one reported message. Returns None if it is fine, or the reason it was refused."""
+        st, kind = self.st, msg.get("type")
+        if st["status"] != "running": return "the evening is not open"
+        if message_id and message_id in st["seen"]: return None                  # a retry of something already recorded
+        text = " ".join(str(text or "").split())[:MAX_TEXT]
+        fn = {"intro": self._intro, "choose": self._choose, "say": self._say, "grab": self._grab, "yield": self._reply, "refuse": self._reply, "vote": self._vote}.get(kind if isinstance(kind, str) else None)
+        why = fn(aid, msg, text) if fn else f"unknown message type {str(kind)[:30]}"
+        if why: self.log("rejected", agent=aid, reason=why)
+        elif message_id: st["seen"] = (st["seen"] + [message_id])[-300:]
+        return why
+
+    def _task(self, aid): return next((t for t in (self.st["now"] or {}).get("tasks", []) if t["agent"] == aid), None)
+    def _peer(self, aid, to): return to if isinstance(to, str) and to in self.agents and to != aid else None
+
+    def _intro(self, aid, msg, text):
+        t = self._task(aid)
+        if not t or t["act"] != "intro" or t.get("said"): return "not your turn"
+        if not text: return "text is missing"
+        memory = msg.get("memory")
+        if isinstance(memory, str) and len(memory) <= MAX_SEALED: self.agents[aid]["memory"] = memory
+        self.agents[aid]["intro"], t["said"] = text, 1
+        self.log("intro", agent=aid, text=text)
+
+    def _choose(self, aid, msg, text):
+        t = self._task(aid)
+        if not t or t["act"] != "choose" or self.topic["id"]: return "not your turn"
+        if msg.get("topic") not in self.topic["offered"]: return "this topic is not on the list"
+        self._pick(msg["topic"]); self.log("choose", agent=aid, topic=msg["topic"], text=text)
+
+    def _say(self, aid, msg, text):
+        t = self._task(aid)
+        if not t or t["act"] not in ("debate", "heckle", "farewell") or t.get("said"): return "not your turn"
+        if t.get("refused"): return "you did not get the microphone"
+        if not text: return "text is missing"
+        t["said"], flip, option = 1, None, None
+        if t["act"] == "debate":
+            option = self._option(msg.get("stance"))
+            if option is not None:
+                old = self.topic["stances"].get(aid); flip = (old is not None and old != option) or None
+                self.topic["stances"][aid] = option
+        self.log({"debate": "speak", "heckle": "heckle", "farewell": "farewell"}[t["act"]], agent=aid, to=self._peer(aid, msg.get("to")), text=text,
+                 option=option, flip=flip, doze=t.get("doze"))
+
+    def _option(self, v): return v if type(v) is int and 0 <= v < len(TOPICS[self.topic["id"]]["options"]) else None
+
+    def _grab(self, aid, msg, text):
+        t, to = self._task(aid), self._peer(aid, msg.get("to"))
+        if not t or t["act"] != "debate" or t.get("said"): return "not your turn"
+        if not self.can_grab(aid): return "no more microphone grabs"
+        if to not in self.st["stage"]: return "the microphone can only be grabbed from someone on stage"
+        self.topic["grabbed"].append(aid); self.topic["round_grabs"] += 1; self.topic["pending"] = {"by": aid, "to": to}
+        self.log("grab", agent=aid, to=to, text=text)
+
+    def _reply(self, aid, msg, text):
+        p = (self.topic or {}).get("pending")
+        if not p or p["to"] != aid: return "nobody asked for your microphone"
+        self.topic["pending"] = None
+        if msg["type"] == "refuse" and self._task(p["by"]): self._task(p["by"])["refused"] = 1
+        self.log(msg["type"], agent=aid, to=p["by"], text=text)
+
+    def _vote(self, aid, msg, text):
+        t = self._task(aid)
+        if not t or t["act"] != "vote" or aid in self.topic["votes"]: return "not your turn"
+        option = self._option(msg.get("option"))
+        if option is None: return "option must be one of the options"
+        self.topic["votes"][aid] = option
+        old = self.topic["stances"].get(aid)
+        self.log("vote", agent=aid, option=option, label=TOPICS[self.topic["id"]]["options"][option], text=text, flip=(old is not None and old != option) or None)

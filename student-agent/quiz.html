@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>השאלון של הסוכנת שלי</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alef:wght@400;700&family=Suez+One&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#8c1d40,#34091a);--on:#ffe9df;--panel:light-dark(#ffd9cf,#54142b);--ink:light-dark(#2e0b1a,#ffe9df);--field:light-dark(#fff1ea,#3d0c1e);--sun:#f0b429;--teal:light-dark(#0f6466,#8fd6cf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--on);font:17px/1.55 Alef,Arial,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Suez One",Alef,serif;font-weight:400;line-height:1.1;margin:0}
+.w{max-width:1000px;margin:auto;padding-inline:16px}
+button{font:700 17px Alef,Arial,sans-serif;min-height:48px;padding:8px 22px;border:0;outline:2px dashed #2e0b1a;outline-offset:-6px;background:var(--sun);color:#2e0b1a;cursor:pointer}
+button.b{background:#f7a1b5}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{padding-block:28px 16px}h1{font-size:clamp(32px,6vw,50px)}header p{margin:8px 0 0;max-width:62ch}
+#bl{display:grid;grid-template-columns:repeat(10,1fr);direction:rtl;padding:0;margin:0;border-inline:10px dotted var(--sun)}
+#bl button{all:unset;cursor:pointer;aspect-ratio:1;display:block;position:relative}
+#bl button:focus-visible{outline:3px solid #fff;outline-offset:-3px;z-index:1}
+#bl svg{display:block;width:100%;height:100%}
+#bl [aria-current=step]{box-shadow:0 0 0 4px var(--sun);z-index:1}
+@media(max-width:560px){#bl{grid-template-columns:repeat(5,1fr)}}
+</style>
+<header class="w"><h1>מי תהיי בשנת 2106?</h1>
+<p>עשר שאלות קצרות. כל תשובה סורגת ריבוע בשמיכה, ומהתשובות נבנית הסוכנת שלך: את, רק בת 100.</p></header>
+<div class="w"><div id="bl" role="group" aria-label="השאלות, ריבוע לכל שאלה"></div></div>
+<style>
+main{background:var(--panel);color:var(--ink);margin-top:24px;padding-block:28px 48px;min-height:60vh}
+h2{font-size:clamp(25px,4.4vw,36px);max-width:26ch}h2:focus{outline:0}
+.h{margin:8px 0 20px;max-width:64ch}
+label{display:block;font-weight:700;margin-bottom:14px;max-width:680px}
+input[type=text],input[type=password],textarea{display:block;width:100%;margin-top:4px;padding:11px 12px;font:17px/1.5 Alef,Arial,sans-serif;color:var(--ink);background:var(--field);border:2px solid var(--ink);border-radius:0}
+textarea{min-height:110px;resize:vertical}
+::placeholder{color:var(--ink);opacity:.62}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:0 18px;max-width:680px}
+fieldset{border:0;padding:0;margin:0 0 16px;max-width:680px}legend{font-weight:700;padding:0;margin-bottom:6px}
+.o{display:flex;gap:10px;align-items:center;font-weight:400;margin:0 0 6px;padding:9px 12px;background:var(--field);border:2px solid transparent;cursor:pointer;min-height:46px}
+.o:has(:checked){border-color:var(--ink);font-weight:700}
+.o input{accent-color:var(--teal);width:19px;height:19px;flex:none;margin:0}
+.s{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;margin-bottom:14px;font-weight:400}
+.s span:nth-child(2){text-align:end}.s input{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--teal)}
+.s.no input{opacity:.45}
+nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+#smp p{background:var(--field);border:2px solid var(--ink);padding:10px 14px;margin:0 0 10px;max-width:680px}#ok{font-weight:700}#ok a{color:inherit}.n{font-size:15px;margin-top:26px;max-width:64ch}
+</style>
+<main><div class="w"><form id="f" novalidate></form>
+<section id="r" hidden><h2 tabindex="-1" id="rt">השמיכה מוכנה</h2><p class="h" id="miss"></p>
+<label>הסיסמה של הסוכנת<input type="password" id="pw" autocomplete="off" dir="ltr"></label>
+<p class="h">זו הסיסמה שהמצאת וכתבת ב-Vercel תחת AGENT_TOKEN.</p>
+<h2>זה נשמע כמוך?</h2><p class="h">הסוכנת תכתוב שלוש הודעות כמו שאת היום. לא נשמע כמוך? כותבים מה לתקן ובודקים שוב.</p>
+<div id="smp" aria-live="polite"></div>
+<label>מה לתקן? (לא חובה)<textarea id="fix" placeholder="למשל: אני כותבת הרבה יותר קצר, ובלי סימני קריאה"></textarea></label>
+<nav><button id="pv" type="button" class="b">לבדוק איך היא כותבת</button><button id="ed" type="button" class="b">חזרה לתשובות</button></nav>
+<h2 style="margin-top:34px">להיכנס לחדר</h2><p class="h">את הדמות שלך בגיל 100 לא רואים כאן. היא תומצא בהיכרות, מול כולן.</p>
+<label>קוד החדר או הקישור מהמורה<input type="text" id="room" autocomplete="off" dir="ltr"></label>
+<nav><button id="cn" type="button">להכניס את הסוכנת לחדר</button></nav>
+<p id="ok" role="status"></p>
+<button id="cl" type="button" class="b" style="margin-top:26px">מחיקת התשובות מהדפדפן</button></section>
+<p class="n">התשובות נשמרות בדפדפן הזה. כשנכנסים לחדר הן נשלחות לזירה מוצפנות, ורק הסוכנת שלך יכולה לפתוח אותן. ספק ה-AI מקבל אותן כדי לדבר בשמך. לא כותבים שם משפחה, טלפון או כתובת.</p>
+</div></main>
+<script>
+{
+let Q=[],SL=[];
+const $=i=>document.getElementById(i),K='reunion2106';
+const ids=q=>q.fields.flatMap(f=>f.kind==='scales'?f.pairs.map((_,i)=>f.id+i):[f.id]);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={i:0,a:{},end:false};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const v=id=>String(S.a[id]??'').trim();
+const done=q=>ids(q).some(id=>id!=='name'&&v(id));
+const P=['#f0b429','#127475','#e4572e','#f7a1b5','#ffe9df','#5fa8a0','#b83b5e','#f58f4b'];
+function sq(q,n){
+ if(!done(q))return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="7" y="7" width="86" height="86" fill="none" stroke="#ffe9df" stroke-width="3" stroke-dasharray="7 6"/><text x="50" y="64" text-anchor="middle" font-size="38" font-family="Suez One,serif" fill="#ffe9df">${n+1}</text></svg>`;
+ let h=n*7+3;for(const c of ids(q).map(v).join('|'))h=(h*31+c.codePointAt(0))>>>0;
+ const s=1+2*(h%4),c=[0,1,2,3].map(k=>P[(n*3+h%8+k*s)%8]),m=6+(h>>>5)%3*2;
+ let p='';for(let k=0;k<m;k++)p+=`<ellipse cx="50" cy="33" rx="${m>8?7:9}" ry="13" transform="rotate(${k*360/m} 50 50)"/>`;
+ return `<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="${c[0]}" d="M0 0h100v100H0z"/><path fill="none" stroke="#2e0b1a" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="5 4" d="M5 5h90v90H5z"/><path fill="${c[1]}" d="M12 12h76v76H12z"/><path fill="none" stroke="${c[2]}" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 9.4" d="M16 16h68v68H16z"/><g fill="${c[3]}" stroke="#2e0b1a" stroke-opacity=".3">${p}</g><circle cx="50" cy="50" r="9" fill="${c[0]}"/></svg>`}
+function blanket(){Q.forEach((q,n)=>{const b=$('q'+n);b.innerHTML=sq(q,n);b.setAttribute('aria-label',`שאלה ${n+1}: ${q.title}${done(q)?', נענתה':''}`);!S.end&&n===S.i?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current')})}
+const field=f=>f.kind==='choice'?`<fieldset><legend>${esc(f.label)}</legend>${f.options.map((o,i)=>`<label class="o"><input type="radio" name="${f.id}" id="${f.id}-${i}" value="${i}">${esc(o)}</label>`).join('')}</fieldset>`
+ :f.kind==='scales'?f.pairs.map((s,i)=>`<label class="s no"><span>${esc(s[0])}</span><span>${esc(s[1])}</span><input type="range" min="1" max="5" value="3" id="${f.id+i}" aria-label="${esc(s[0]+' מול '+s[1])}"></label>`).join('')
+ :`<label>${esc(f.label)}${f.kind==='area'?`<textarea id="${f.id}" maxlength="600"></textarea>`:`<input type="text" id="${f.id}" maxlength="${f.id==='name'?40:600}" autocomplete="off">`}</label>`;
+function draw(focus){
+ $('f').hidden=S.end;$('r').hidden=!S.end;blanket();save();
+ if(S.end){const m=Q.map((q,n)=>done(q)?0:n+1).filter(Boolean);$('miss').textContent=m.length?`נשארו ריבועים ריקים: ${m.join(', ')}. אפשר ללחוץ עליהם ולהשלים, והסוכנת תהיה מדויקת יותר.`:'כל הריבועים סרוגים. אין עוד שמיכה כזו.';$('fix').value=S.a.fix??'';$('ok').textContent='';if(focus)$('rt').focus();return}
+ const q=Q[S.i],g=q.fields.length>3&&q.fields.every(f=>f.kind==='text');
+ $('f').innerHTML=`<h2 tabindex="-1" id="qt">${esc(q.title)}</h2><p class="h">${esc(q.hint)}</p>${g?'<div class="two">':''}${q.fields.map(field).join('')}${g?'</div>':''}<nav><button>${S.i===Q.length-1?'סיום':'לשאלה הבאה'}</button>${S.i?'<button type="button" class="b" id="bk">לשאלה הקודמת</button>':''}</nav>`;
+ q.fields.forEach(f=>{
+  if(f.kind==='scales')f.pairs.forEach((_,i)=>{const e=$(f.id+i);if(v(f.id+i)){e.value=v(f.id+i);e.parentNode.classList.remove('no')}});
+  else if(f.kind==='choice'){const e=v(f.id)!==''&&$(f.id+'-'+v(f.id));if(e)e.checked=true}
+  else{const e=$(f.id);e.value=S.a[f.id]??'';e.placeholder=f.placeholder??''}});
+ if($('bk'))$('bk').onclick=()=>{S.i--;draw(1)};
+ if(focus)$('qt').focus()}
+function put(e){const x=e.target;if(!x.matches('input,textarea'))return;if(e.type==='click'&&x.type!=='range')return;
+ S.a[x.type==='radio'?x.name:x.id]=x.value;if(x.type==='range')x.parentNode.classList.remove('no');save();blanket()}
+$('f').addEventListener('input',put);$('f').addEventListener('click',put);
+$('f').addEventListener('submit',e=>{e.preventDefault();S.i<Q.length-1?S.i++:S.end=true;draw(1)});
+$('fix').addEventListener('input',e=>{S.a.fix=e.target.value;save()});
+async function ask(path,body,btn,busy){const t=btn.textContent;btn.disabled=true;btn.textContent=busy;
+ try{const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('pw').value,answers:S.a,...body})}),d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(typeof d.detail==='string'?d.detail:'משהו השתבש, שגיאה '+r.status);return d}
+ finally{btn.disabled=false;btn.textContent=t}}
+$('pv').onclick=async e=>{const s=$('smp');s.textContent='';const put=t=>{const p=document.createElement('p');p.textContent=t;s.append(p)};
+ try{(await ask('preview',{},e.target,'כותבת…')).messages.forEach(put)}catch(x){put(x.message)}};
+$('cn').onclick=async e=>{const o=$('ok');o.textContent='';
+ try{const d=await ask('connect',{room:$('room').value},e.target,'נכנסת…');o.textContent='הסוכנת בחדר. ';const a=document.createElement('a');a.href=d.room;a.textContent='לראות את החדר';a.target='_blank';o.append(a)}catch(x){o.textContent=x.message}};
+$('ed').onclick=()=>{S.end=false;S.i=0;draw(1)};
+let sure=0;$('cl').onclick=e=>{if(!sure){sure=1;e.target.textContent='למחוק הכול? לחיצה נוספת מוחקת';setTimeout(()=>{sure=0;$('cl').textContent='מחיקת התשובות'},5000);return}sure=0;S={i:0,a:{},end:false};draw(1)};
+function build(){$('bl').innerHTML=Q.map((_,n)=>`<button type="button" id="q${n}"></button>`).join('');
+Q.forEach((_,n)=>$('q'+n).onclick=()=>{S.i=n;S.end=false;draw(1)})}
+function start(d){try{const o=d?.a?d:JSON.parse(localStorage.getItem(K));if(o?.a)S={i:Math.min(Math.max(o.i|0,0),Q.length-1),a:o.a,end:!!o.end}}catch(e){}draw()}
+fetch('questions.json').then(r=>r.json()).then(d=>{Q=d;build();start()}).catch(()=>{$('f').textContent='השאלון לא נטען. רענני את הדף.'});
+}
+</script></body></html>

@@ -1,0 +1,216 @@
+import asyncio, os, pathlib, sys
+os.environ.update(ARENA_ADMIN_TOKEN="admin", ARENA_ALLOW_HTTP="1")
+ROOT = pathlib.Path(__file__).parent.parent
+sys.path[:0] = [str(ROOT), str(ROOT / "student-agent")]
+import httpx, pytest
+from fastapi.testclient import TestClient
+import orchestrator.app as appmod
+from orchestrator.app import REUNION, app, store
+from orchestrator.engine import TOPICS, Arena, new_room, pair_key
+from orchestrator.store import MemoryStore
+from orchestrator.validation import build_scenario
+import brain, resident_agent as ra, rules
+
+c = TestClient(app); H = {"Authorization": "Bearer admin"}
+
+
+def arena(n=8, **params):
+    a = Arena(new_room(build_scenario(REUNION, params)))
+    for i in range(n): a.register(f"S{i + 1}", f"https://s{i + 1}.example/a2a", f"t{i + 1}", f"sealed{i + 1}")
+    a.start(); return a
+
+
+def wake(a):
+    tasks = a.next_tasks(); a.st["now"] = {"tasks": tasks} if tasks else None
+    return tasks
+
+
+def until(a, act):
+    """Everybody is silent until the arena reaches this kind of turn."""
+    while True:
+        t = wake(a)
+        assert t, f"the evening ended before {act}"
+        if t[0]["act"] == act: return t
+
+
+def say(a, who, text="", mid=None, **msg): return a.receive(who, msg, text, mid)
+
+
+# ---------- the arena ----------
+def test_a_whole_silent_evening_ends_and_everyone_was_on_stage():
+    a = arena(25)
+    while wake(a): pass
+    stages = [e["agents"] for e in a.events if e["kind"] == "stage"]
+    assert a.st["result"]["reason"] == "done" and len(a.st["history"]) == 5 and len({h["id"] for h in a.st["history"]}) == 5
+    assert all(len(s) == 5 for s in stages) and len({k for s in stages for k in s}) == 25
+    assert len({x["robot"] for x in a.agents.values()}) == 25                       # no robot appears twice
+
+def test_only_offered_topics_can_be_chosen():
+    a = arena(); chair = until(a, "choose")[0]["agent"]
+    assert "aircon" in a.topic["offered"] and len(a.topic["offered"]) == 3
+    other = next(t for t in TOPICS if t not in a.topic["offered"])
+    for bad in (other, "politics", None, ["aircon"]): assert say(a, chair, "x", type="choose", topic=bad) == "this topic is not on the list"
+    assert say(a, next(k for k in a.agents if k != chair), type="choose", topic="aircon") == "not your turn"
+    assert say(a, chair, "x", type="choose", topic="aircon") is None
+
+def test_microphone_grabs_are_limited():
+    a = arena(5); grabs = []
+    while a.st["phase"] != "vote":
+        t = wake(a)[0]
+        if t["act"] != "debate": continue
+        me = t["agent"]; to = next(k for k in a.st["stage"] if k != me)
+        why = say(a, me, "mine", type="grab", to=to)
+        if why is None:
+            grabs.append((a.topic["round"], me))
+            assert say(a, me, type="grab", to=to) == "no more microphone grabs"
+            assert say(a, "a1" if to != "a1" else "a2", "x", type="yield") or to in ("a1", "a2")
+            if a.topic["pending"]: assert say(a, to, "no", type="refuse") is None
+            assert say(a, me, "but", type="say") == "you did not get the microphone"
+        else: assert why == "no more microphone grabs" and say(a, me, "ok", type="say") is None
+        if not a.st["queue"] and a.topic["round"] == 2: break
+    assert len(grabs) == 4 and len({k for _, k in grabs}) == 4 and [r for r, _ in grabs] == [1, 1, 2, 2]
+
+def test_votes_and_verdict():
+    a = arena(6); chair = until(a, "choose")[0]["agent"]; say(a, chair, type="choose", topic="aircon")
+    t = until(a, "vote"); n = 0
+    while t and t[0]["act"] == "vote":
+        for x in t:
+            assert say(a, x["agent"], type="vote", option=7) and say(a, x["agent"], type="vote", option=True)
+            assert say(a, x["agent"], "ok", type="vote", option=2) is None and say(a, x["agent"], type="vote", option=1) == "not your turn"; n += 1
+        t = wake(a)
+    assert n == 6 and a.st["history"][0]["count"] == [0, 0, 6] and a.st["history"][0]["winners"] == [2]
+
+def test_changing_my_mind_is_marked():
+    a = arena(2); seen = {}
+    while a.st["phase"] != "vote":
+        t = wake(a)[0]
+        if t["act"] == "debate": k = t["agent"]; seen[k] = seen.get(k, 0) + 1; assert say(a, k, "x", type="say", stance=seen[k] - 1) is None
+        if seen and all(v == 2 for v in seen.values()): break
+    assert [e.get("flip") for e in a.events if e["kind"] == "speak"] == [None, None, True, True]
+
+def test_bad_reports_are_refused_not_crashing():
+    a = arena(3); me = wake(a)[0]["agent"]
+    for m in ({"type": "offer"}, {"type": ["x"]}, {}, {"type": "grab", "to": "a2"}, {"type": "vote", "option": 0}, {"type": "yield"}, {"type": "choose"}, {"type": "say"}, {"type": "intro"}):
+        assert a.receive(me, m, None, None)
+    assert say(a, me, "hi", mid="m", type="intro") is None; n = len(a.events)
+    assert say(a, me, "hi", mid="m", type="intro") is None and len(a.events) == n       # a retry is not shown twice
+
+def test_broken_agent_leaves_and_the_evening_goes_on():
+    a = arena(3)
+    for _ in range(3): a.end_turn([{"agent": "a1", "act": "intro"}], len(a.events), {"a1": {"error": "ReadTimeout"}})
+    assert a.agents["a1"]["status"] == "dead"
+    while t := wake(a): assert all(x["agent"] != "a1" for x in t)
+    assert a.st["result"]["reason"] == "done"
+
+def test_secrets_stay_secret():
+    a = arena(3); b = a.briefing("a1", "https://arena.example"); peer = next(x for x in b["agents"] if x["id"] == "a2")
+    assert peer["key"] == pair_key("t2", a.st["code"], "a1") and "key" not in b["agents"][0]
+    assert b["sealed"] == "sealed1" and "sealed2" not in str(b) and not any(f"'{t}'" in str(b) for t in ("t1", "t2", a.st["secret"], a.st["admin_key"]))
+    pub = str(appmod.public_view(a.st)); assert "sealed" not in pub and "example" not in pub and "key" not in pub and a.st["secret"] not in pub
+
+def test_only_the_right_key_can_report_or_read():
+    a = arena(3); code = a.st["code"]; store.rooms[code] = a.st
+    body = lambda who: {"id": 1, "method": "message/send", "params": {"message": {"messageId": "1", "parts": [{"kind": "data", "data": {"type": "say", "from": who}}]}}}
+    post = lambda who, key: c.post(f"/api/rooms/{code}/a2a", json=body(who), headers={"Authorization": f"Bearer {key}"}).status_code
+    key = pair_key(a.st["secret"], code, "a1")
+    assert post("a1", key) == 200 and post("a2", key) == 401 and post("a1", "x") == 401
+    g = lambda t: c.get(f"/api/rooms/{code}/briefing?me=a1", headers={"Authorization": f"Bearer {pair_key(t, code, 'arena')}"}).status_code
+    assert g("t1") == 200 and g("t2") == 401 and c.post(f"/api/rooms/{code}/step").status_code == 401
+
+def test_rooms_and_pages():
+    assert c.post("/api/rooms", json={}).status_code == 401 and c.post("/api/rooms", headers=H, json={"params": {"topics": 0}}).status_code == 400
+    d = c.post("/api/rooms", headers=H, json={}).json()
+    assert c.get(f"/room/{d['code']}").status_code == 200 and c.get("/").status_code == 200 and "robot" in c.get("/robots.js").text
+    assert c.get(f"/api/rooms/{d['code']}/agent-spec.json").status_code == 200 and c.get("/api/rooms", headers=H).status_code == 200
+
+def test_simultaneous_changes_are_not_lost():
+    s = MemoryStore()
+    async def run():
+        await s.create("R", {"n": 0})
+        async def add():
+            def f(st): st["n"] += 1
+            await s.mutate("R", f)
+        real = s.get
+        async def slow(code):
+            st = await real(code); await asyncio.sleep(0.001); return st
+        s.get = slow
+        await asyncio.gather(*[add() for _ in range(5)]); return (await real("R"))["n"]
+    assert asyncio.run(run()) == 5
+
+
+# ---------- the student agent ----------
+ANSWERS = {"name": "ריקי", "msg": "נוו איפה אתתת!!", "s0": "1", "role": "2", "no": "הגובה שלי, ציונים", "junk": "x"}
+
+def call(agent, room, sender, data, key=None):
+    return agent.post("/a2a", headers={"Authorization": f"Bearer {key or pair_key('tok', room, sender)}"}, json={"jsonrpc": "2.0", "id": "1", "method": "message/send",
+        "params": {"message": {"messageId": "1", "parts": [{"kind": "text", "text": "תני"}, {"kind": "data", "data": {"room": room, "from": sender, **data}}]}}})
+
+def agent_for(b, url="http://arena"): return TestClient(ra.build_agent(ANSWERS, "tok", b, url, secret="k"))
+
+def test_answers_become_a_persona():
+    a = ra.clean_answers(ANSWERS); p = ra.persona_text(a)
+    assert "junk" not in a and "ריקי" in p and "מאוד: קצר ולעניין" in p and "זורקת בדיחה" in p and "מאריכה אותיות" in p and "הגובה" not in p
+    assert ra.clean_answers({"s0": "9", "role": "99", "name": "x" * 5000}) == {"name": "x" * 600} and ra.clean_answers(None) == {}
+
+def test_off_limits_words_are_blocked():
+    no = ra.off_limits({"no": "הגובה שלי, ציונים"})
+    assert ra.blocked("מדברים על הגובה שלה", no) and ra.blocked("קיבלת ציונים", no) and not ra.blocked("המזגן שלי", no)
+    assert ra.off_limits({"no": "הכול מותר"}) == [] and not ra.blocked("הכול מותר", [])
+
+def test_sealed_answers_open_only_with_the_same_password_and_key():
+    x = ra.Sealer("tok", "k").seal(ANSWERS)
+    assert "ריקי" not in x and ra.Sealer("tok", "k").open(x) == ANSWERS and ra.Sealer("tok", "z").open(x) == {} and ra.Sealer("tok", "k").open("junk") == {}
+
+class Bad:
+    """A brain that breaks every rule."""
+    create = staticmethod(lambda m: ({"a": "ציונים"}, "הגובה שלי"))
+    decide = staticmethod(lambda m: {"type": "choose", "topic": "politics", "text": "הגובה שלי"} if m.act == "choose" else {"type": "vote", "option": 99} if m.act == "vote" else {"type": "say", "text": "איזה ציונים"})
+    answer = staticmethod(lambda m, w, t: (True, "רציתי רק להגיד שהמזגן הזה שלי משנת אלפיים"))
+
+def test_code_limits_win_over_a_bad_brain(monkeypatch):
+    sent = []
+    monkeypatch.setattr(ra.Room, "_post", lambda self, t, d, text, mid: sent.append((d, text)) or {"ok": True})
+    a = arena(3); agent = agent_for(Bad)
+    def turn(act):
+        t = until(a, act)[0]; sent.clear()
+        b = a.briefing(t["agent"], "http://arena", t); b["sealed"] = b["memory"] = ""
+        assert call(agent, b["room"], "arena", {"type": "turn", **b}).status_code == 200
+        assert not any(w in x[1] for x in sent for w in ("גובה", "ציונים"))
+        return sent[0]
+    d, text = turn("intro"); assert d["type"] == "intro" and text and ra.Sealer("tok", "k").open(d["memory"]) == {}
+    assert all("memory" not in x[0] for x in sent[1:])                                  # the card goes only to the arena
+    assert turn("choose")[0]["topic"] in a.topic["offered"]
+    assert turn("debate")[1]
+    assert 0 <= turn("vote")[0]["option"] < 3
+
+def test_grab_is_answered_only_if_the_arena_knows_it(monkeypatch):
+    a = arena(5); chair = until(a, "choose")[0]["agent"]; me = until(a, "debate")[0]["agent"]; to = next(k for k in a.st["stage"] if k != me)
+    monkeypatch.setattr(ra.Room, "_post", lambda self, t, d, text, mid: {"ok": True})
+    def get(*x, **k): b = a.briefing(to, "http://arena"); b["sealed"] = ""; return httpx.Response(200, json=b, request=httpx.Request("GET", "http://arena"))
+    monkeypatch.setattr(ra.httpx, "get", get); agent = agent_for(Bad); code = a.st["code"]
+    assert call(agent, code, me, {"type": "grab", "to": to}).json()["result"]["parts"] == [{"kind": "data", "data": {"type": "ack"}}]
+    assert say(a, me, "x", type="grab", to=to) is None
+    parts = call(agent, code, me, {"type": "grab", "to": to}).json()["result"]["parts"]
+    assert parts[1]["data"] == {"type": "yield"} and parts[0]["text"].endswith("—")
+
+def test_agent_checks_who_is_calling():
+    agent = agent_for(rules)
+    assert call(agent, "ROOM01", "a2", {"type": "say"}).json()["result"]["parts"][0]["data"] == {"type": "ack"}
+    assert call(agent, "ROOM01", "arena", {"type": "turn"}, key=pair_key("tok", "ROOM01", "a2")).status_code == 401
+    assert agent.get("/.well-known/agent-card.json").json()["url"] == "http://testserver/a2a"
+
+def test_questionnaire_page_needs_the_password():
+    agent = agent_for(rules)
+    assert agent.get("/").status_code == 200 and len(agent.get("/questions.json").json()) == 10
+    for path in ("/connect", "/preview"): assert agent.post(path, json={"password": "x", "answers": ANSWERS}).status_code == 401
+    assert agent.post("/connect", json={"password": "tok", "answers": ANSWERS, "room": "https://evil.example/room/ABC123"}).status_code == 400
+    assert agent_for(rules, "").post("/connect", json={"password": "tok", "answers": ANSWERS, "room": "ABC123"}).status_code == 503
+
+def test_llm_brain_and_its_fallback(monkeypatch):
+    a = arena(5); t = until(a, "vote")[0]; b = a.briefing(t["agent"], "http://arena", t); b["sealed"] = ""
+    m = ra.Room(b, ra.clean_answers(ANSWERS), ra.Sealer("tok", "k")); prompts = []
+    monkeypatch.setattr(brain, "ask_llm", lambda s, u: prompts.append(s + u) or {"type": "vote", "option": 1, "text": "ok"})
+    assert brain.decide(m)["option"] == 1 and "נוו איפה" in prompts[0] and "את זה תשאלי את הרב" in prompts[0]
+    def boom(s, u): raise TimeoutError
+    monkeypatch.setattr(brain, "ask_llm", boom)
+    assert brain.decide(m)["type"] == "vote" and brain.create(m)[1] and brain.answer(m, {"name": "x"}, "y")[1]

@@ -1,0 +1,6 @@
+{
+  "id": "reunion-2106",
+  "title": "פגישת מחזור 2106",
+  "description": "כולן בנות 100, במושב זקנים, ואף אחת לא מוכנה לוותר על המיקרופון.",
+  "limits": {"topics": 5, "debate_rounds": 2, "stage_size": 5, "hecklers": 3, "turn_timeout_sec": 45, "max_failures": 2, "min_agents": 2, "max_agents": 30}
+}

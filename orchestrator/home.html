@@ -1,0 +1,31 @@
+<!doctype html>
+<html dir="rtl" lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>פגישת מחזור 2106</title>
+<link href="https://fonts.googleapis.com/css2?family=Alef:wght@400;700&family=Suez+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#8c1d40;color:#ffe9df;font:17px/1.55 Alef,Arial,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Suez One",Alef,serif;font-weight:400;line-height:1.1;margin:0}h1{font-size:clamp(36px,7vw,60px)}h2{font-size:27px;margin-bottom:12px}
+.w{max-width:1040px;margin:auto;padding:34px 16px 0}.w p{max-width:58ch}
+#row{display:flex;justify-content:center;gap:4px;background:#127475;border-bottom:26px solid #7a3b22;margin-top:26px;padding:26px 16px 0;overflow:hidden}#row svg{width:clamp(96px,16vw,170px);flex:none;margin-bottom:-8px}
+main{background:#ffd9cf;color:#2e0b1a;padding:30px 16px 60px}.g{max-width:1040px;margin:auto;display:grid;grid-template-columns:2fr 3fr;gap:40px}@media(max-width:760px){.g{grid-template-columns:1fr}}
+label{display:block;font-weight:700;margin-bottom:12px}input{display:block;width:100%;margin-top:4px;padding:11px;font:17px Alef,Arial,sans-serif;color:#2e0b1a;background:#fff1ea;border:2px solid #2e0b1a;border-radius:0}
+.n{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 14px}
+button{font:700 17px Alef,Arial,sans-serif;min-height:48px;padding:8px 22px;border:0;outline:2px dashed #2e0b1a;outline-offset:-6px;background:#f0b429;color:#2e0b1a;cursor:pointer}:focus-visible{outline:3px solid #127475;outline-offset:2px}#out{font-weight:700}
+</style></head><body>
+<div class="w"><h1>פגישת מחזור 2106</h1><p>כל אחת בנתה סוכנת AI של עצמה בגיל 100. עכשיו כולן יושבות במושב זקנים, רבות על המזגן ומתגעגעות לשנים שלמדו יחד.</p></div>
+<div id="row"></div>
+<main><div class="g">
+<form id="in"><h2>כניסה לחדר</h2><label>קוד החדר<input id="code" maxlength="12" autocomplete="off" dir="ltr"></label><button>לחדר</button></form>
+<form id="mk"><h2>למורה: פתיחת חדר</h2><label>מפתח המורה (ARENA_ADMIN_TOKEN)<input id="tok" type="password" autocomplete="off" dir="ltr"></label><label>שם הקבוצה<input id="grp"></label>
+<div class="n" id="nums"></div><button>פתיחת חדר</button><p id="out" role="status"></p></form>
+</div></main>
+<script src="/robots.js"></script><script>
+const $=i=>document.getElementById(i),NUM={topics:'כמה נושאים',debate_rounds:'סבבי ויכוח לנושא',stage_size:'כמה על הבמה',hecklers:'הערות מהקהל בסבב',max_agents:'מקסימום סוכנות',turn_timeout_sec:'שניות המתנה לתור'};
+$('row').innerHTML=[3,11,0,17,24,8,29].map(robot).join('');
+$('nums').innerHTML=Object.entries(NUM).map(([k,t])=>`<label>${t}<input type="number" id="p_${k}" min="0"></label>`).join('');
+fetch('/api/reunion').then(r=>r.json()).then(d=>{for(const k in NUM)$('p_'+k).placeholder=d.defaults[k]}).catch(()=>{});
+$('in').onsubmit=e=>{e.preventDefault();const v=$('code').value.trim().toUpperCase();if(v)location='/room/'+encodeURIComponent(v)};
+$('mk').onsubmit=async e=>{e.preventDefault();const params={};for(const k in NUM){const v=$('p_'+k).value;if(v!=='')params[k]=+v}
+ try{const r=await fetch('/api/rooms',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+$('tok').value},body:JSON.stringify({group:$('grp').value,params})}),d=await r.json();
+  if(!r.ok){$('out').textContent=r.status===401?'המפתח לא נכון':typeof d.detail==='string'?d.detail:'הפתיחה נכשלה';return}location='/room/'+d.code+'#key='+d.admin_key}catch(x){$('out').textContent='אין קשר עם השרת'}};
+</script></body></html>

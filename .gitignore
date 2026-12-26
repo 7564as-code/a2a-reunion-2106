@@ -1,0 +1,7 @@
+__pycache__/
+.env
+*.pyc
+
+.vercel
+node_modules/
+.pytest_cache/

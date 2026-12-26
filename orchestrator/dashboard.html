@@ -1,0 +1,118 @@
+<!doctype html>
+<html dir="rtl" lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>החדר של 2106</title>
+<link href="https://fonts.googleapis.com/css2?family=Alef:wght@400;700&family=Suez+One&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2e0b1a;--on:#ffe9df;--wine:#8c1d40;--wall:#127475;--sun:#f0b429;--pink:#ffd9cf}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--wine);color:var(--on);font:17px/1.5 Alef,Arial,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Suez One",Alef,serif;font-weight:400;line-height:1.15;margin:0}a{color:inherit}[hidden]{display:none!important}
+.w{max-width:1280px;margin:auto;padding-inline:16px}
+button,select{font:700 16px Alef,Arial,sans-serif;min-height:44px;padding:6px 18px;border:0;outline:2px dashed var(--ink);outline-offset:-5px;background:var(--sun);color:var(--ink);cursor:pointer;border-radius:0}button.b,select{background:#f7a1b5}button:disabled{opacity:.5}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+header .w{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;padding-block:14px}h1{font-size:27px}header .e{margin-inline-start:auto}
+#adm{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-bottom:12px}
+#scene{background:var(--wall);position:relative}
+#top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start;padding-top:18px}
+#ttl{font-size:clamp(28px,4vw,46px)}#sub{margin:4px 0 0;font-size:18px}
+#ac{width:clamp(110px,14vw,180px);display:block}
+#cap{min-height:128px;margin-top:12px;display:flex;align-items:flex-end}
+#bub{background:var(--on);color:var(--ink);padding:12px 18px;width:100%;position:relative;border:3px solid var(--ink)}
+#bub b{font-size:16px}#bub .t{font-size:clamp(20px,2.5vw,28px);line-height:1.35;overflow-wrap:anywhere}
+#bub i{position:absolute;bottom:-14px;width:22px;height:22px;background:var(--on);border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg);margin-left:-11px}
+#stage{display:flex;justify-content:center;gap:clamp(4px,2vw,30px);padding-top:18px;min-height:190px;align-items:flex-end;position:relative;z-index:1}
+.r{flex:0 1 170px;text-align:center;transition:transform .35s}.r svg{display:block;width:100%;max-width:170px;margin:auto}.r span{display:block;font-weight:700;font-size:15px;line-height:1.2;padding:4px 2px 6px;color:var(--on);overflow-wrap:anywhere}
+.r.on{transform:scale(1.1);transform-origin:bottom}.r.nap svg{transform:rotate(9deg);transform-origin:bottom}.r.off{opacity:.35}
+#floor{background:#7a3b22;margin-top:-44px;padding-top:46px}
+#crowd{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px;padding-block:6px 14px}#crowd .r{flex:0 0 66px}#crowd .r span{font-size:13px;padding-top:0}
+#opts{display:grid;gap:8px;padding-block:18px}#opts div{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:0 12px;align-items:center}#opts p{margin:0;grid-column:1/-1;font-weight:700}
+#opts .bar{height:20px;background:#641230}#opts .bar u{display:block;height:100%;background:var(--sun);transition:width .5s}#opts .big{font-size:24px}
+main{background:var(--pink);color:var(--ink);padding-block:24px 60px}#feed{max-height:62vh;overflow-y:auto;margin-top:12px;overscroll-behavior:contain}
+.m{display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;padding:7px 0;max-width:820px}.m svg{width:46px;display:block}.m p{margin:0;overflow-wrap:anywhere}.m .k{font-weight:700;color:#8c1d40}
+.sys{padding:7px 0;color:#6b2b3f}.hd{font-family:"Suez One",Alef,serif;font-size:23px;padding:20px 0 6px;border-bottom:3px dashed var(--wine);margin-bottom:6px}.bad{color:#a01919;font-weight:700}
+#join{padding-block:22px}#tit{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px;margin:14px 0 30px;text-align:center}#tit svg{width:120px}#tit .big{font-size:20px}
+@media(max-width:600px){#stage{gap:2px}#top{grid-template-columns:1fr}#ac{display:none}#stage .r span{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><div class="w"><h1>פגישת מחזור 2106</h1><span id="stt" role="status">טוען…</span><span class="e">קוד החדר: <b id="cd" dir="ltr"></b></span></div>
+<div class="w" id="adm" hidden><button id="go">להתחיל את הערב</button><button id="pz" class="b">השהיה</button><label>קצב <select id="sp"><option value="1.5">איטי</option><option value="1" selected>רגיל</option><option value=".45">מהיר</option></select></label><button id="cl" class="b">העתקת קישור לבנות</button><span id="inf" role="status"></span></div></header>
+<section id="scene"><div class="w"><div id="top"><div><h2 id="ttl"></h2><p id="sub"></p></div>
+<svg id="ac" viewBox="0 0 180 80" aria-hidden="true"><path d="M6 6h168v44H6z" fill="#ffe9df" stroke="#2e0b1a" stroke-width="4"/><path d="M18 38h144" stroke="#2e0b1a" stroke-width="4"/><text x="150" y="28" text-anchor="middle" font-size="19" font-family="Alef,Arial" font-weight="700" fill="#e4572e">16°</text><path d="M40 58q-8 7 0 15M80 58q-8 7 0 15M120 58q-8 7 0 15" stroke="#ffe9df" stroke-width="4" fill="none" stroke-linecap="round"/></svg></div>
+<div id="cap" aria-live="polite"><div id="bub" hidden><b id="who"></b><div class="t" id="txt"></div><i id="tail"></i></div></div><div id="stage"></div></div>
+<div id="floor"><div class="w" id="crowd"></div></div></section>
+<div class="w" id="opts" hidden></div>
+<main><div class="w">
+<section id="join" hidden><h2>איך נכנסים?</h2><p>פותחים את הכתובת של הסוכנת שלך ב-Vercel, ממלאים את השאלון, ובסוף כותבים שם את קוד החדר <b id="cd2" dir="ltr"></b>.</p></section>
+<section id="res" hidden><h2>תארי הערב</h2><div id="tit"></div></section>
+<h2>מה נאמר עד עכשיו</h2><div id="feed" tabindex="0" aria-label="מה נאמר"></div></div></main>
+<script src="/robots.js"></script><script>
+{
+const $=i=>document.getElementById(i),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CODE=location.pathname.split('/').pop(),KEY=(location.hash.match(/key=([^&]+)/)||[])[1],API='/api/rooms/'+CODE,AUTH={Authorization:'Bearer '+KEY};
+$('cd').textContent=$('cd2').textContent=CODE;$('adm').hidden=!KEY;
+let S=null,EV=[],shown=0,paused=false,fails=0,V={stage:[],topic:null,votes:[],speaker:null,nap:null},first=true;
+const nm=k=>S.agents[k]?.name||k,rb=k=>robot(S.agents[k]?.robot||0),opt=e=>V.topic?.options?.[e.option];
+const TOPIC={};                                              // id -> title, question and options, as they arrive
+/* what each event does to the picture (V) and how it is written */
+const KIND={
+ intro:e=>'מציגה את עצמה',choose:e=>'בוחרת נושא: '+(S.topics[e.topic]||''),speak:e=>(e.flip?'שינתה דעה! עכשיו היא בעד: ':'בעד: ')+(e.label??''),heckle:()=>'צועקת מהקהל',grab:e=>'חוטפת את המיקרופון ל'+nm(e.to),
+ yield:e=>'נקטעת באמצע המשפט',refuse:e=>'לא מוותרת על המיקרופון',vote:e=>(e.flip?'הפתיעה והצביעה: ':'מצביעה: ')+e.label,farewell:()=>'נפרדת'};
+const WHY={done:'הערב נגמר. אותו מקום מחר.',no_agents_left:'כל הסוכנות הפסיקו לענות'};
+const err=e=>e.code===401||e.code===403?'הסיסמה לא מתאימה':/Timeout/.test(e.error)?'לא ענתה בזמן':e.code?'החזירה שגיאה '+e.code:'אי אפשר להתחבר אליה';
+function apply(e){
+ V.speaker=null;V.nap=null;
+ if(e.kind==='stage'){V.stage=e.agents;V.topic=null;V.votes=[]}
+ if(e.kind==='choose'||e.kind==='auto_topic'){V.topic={id:e.topic,title:S.topics[e.topic]};V.votes=[]}
+ if(V.topic&&S.topic?.id===V.topic.id)V.topic={...S.topic};
+ if(V.topic){const h=S.history.find(h=>h.id===V.topic.id);if(h&&!V.topic.options)V.topic.options=h.options}
+ if(e.kind==='speak'&&e.option!=null)e.label=opt(e);
+ if(e.kind==='vote')V.votes[e.option]=(V.votes[e.option]||0)+1;
+ if(e.kind==='finish'){V.stage=[];V.topic=null}
+ if(e.kind==='farewell'){V.stage=[];V.topic=null}
+ if(KIND[e.kind])V.speaker=e.agent;if(e.doze)V.nap=e.agent}
+function line(e){
+ if(KIND[e.kind]){const k=e.kind==='speak'&&!e.label?'':KIND[e.kind](e);return `<div class="m">${rb(e.agent)}<p><b>${esc(nm(e.agent))}</b> <span class="k">${esc(k)}</span><br>${esc(e.text)}</p></div>`}
+ switch(e.kind){
+  case'register':return `<div class="sys">${esc(nm(e.agent))} נכנסה לחדר</div>`;case'start':return '<div class="hd">היכרות</div>';
+  case'stage':return `<div class="hd">נושא ${+e.n}. על הבמה: ${e.agents.map(k=>esc(nm(k))).join(', ')}</div>`;
+  case'auto_topic':return `<div class="sys">אף אחת לא בחרה, אז הנושא הוא: ${esc(S.topics[e.topic])}</div>`;
+  case'round':return `<div class="sys">סבב ${+e.n}</div>`;
+  case'verdict':return `<div class="hd">${esc(verdict(e))}</div>`;
+  case'finish':return `<div class="hd">${esc(WHY[e.reason]||e.reason)}</div>`;
+  case'agent_error':return `<div class="sys bad">${esc(nm(e.agent))}: ${esc(err(e))}${e.left?', ויצאה מהחדר':''}</div>`;
+  case'wait':return `<div class="sys">${esc(nm(e.agent))} שתקה הפעם</div>`;
+  case'rejected':return `<div class="sys bad">מהלך לא תקין של ${esc(nm(e.agent))}: ${esc(e.reason)}</div>`}return ''}
+function verdict(e){const h=S.history.find(h=>h.id===e.topic);if(!h||!e.winners.length)return 'אף אחת לא הצביעה';const w=e.winners.map(i=>h.options[i]);const n=Math.max(...e.count);return (w.length>1?'תיקו! '+w.join(' מול '):'הוחלט: '+w[0])+` (${n} קולות${w.length>1?' לכל צד':''})`}
+function paint(e){
+ const ids=Object.keys(S.agents),big=V.stage.length?V.stage:V.speaker?[V.speaker]:[],cls=k=>`r ${V.speaker===k?'on':''} ${V.nap===k?'nap':''} ${S.agents[k].status==='dead'?'off':''}`;
+ const card=k=>`<div class="${cls(k)}" data-k="${esc(k)}">${rb(k)}<span>${esc(nm(k))}</span></div>`;
+ $('stage').innerHTML=big.map(card).join('');$('crowd').innerHTML=ids.filter(k=>!big.includes(k)).map(card).join('');
+ $('ttl').textContent=V.topic?.title||(V.stage.length?'על מה רבים עכשיו?':S.status==='finished'?'עד הפגישה הבאה':S.phase==='farewell'?'פרידה':S.status==='lobby'?'מחכות לכולן':'היכרות');
+ $('sub').textContent=V.topic?.question||(S.status==='lobby'?`${ids.length} דיירות בחדר`:'');
+ const say=e&&KIND[e.kind];$('bub').hidden=!(say||e?.kind==='verdict');
+ if(say){$('who').textContent=`${nm(e.agent)} ${e.kind==='speak'&&!e.label?'':KIND[e.kind](e)}`;$('txt').textContent=e.text||'…'}
+ else if(e?.kind==='verdict'){$('who').textContent='תוצאות ההצבעה';$('txt').textContent=verdict(e)}
+ const el=say&&document.querySelector(`[data-k="${e.agent}"]`);$('tail').hidden=!el||!big.includes(e.agent);
+ if(el){const a=$('bub').getBoundingClientRect(),b=el.getBoundingClientRect();$('tail').style.left=Math.min(a.width-30,Math.max(30,b.left+b.width/2-a.left))+'px'}
+ const o=V.topic?.options||[],n=Math.max(1,...o.map((_,i)=>V.votes[i]||0));$('opts').hidden=!o.length;
+ $('opts').innerHTML=o.map((t,i)=>`<div><p>${esc(t)}</p><span class="bar"><u style="width:${(V.votes[i]||0)/n*100}%"></u></span><span class="big">${V.votes[i]||0}</span></div>`).join('');
+ if(S.status==='finished'&&shown>=EV.length&&S.result){const t=S.result.titles||{};$('res').hidden=!Object.keys(t).length;$('tit').innerHTML=Object.entries(t).map(([k,v])=>`<div>${robot(S.agents[k].robot)}<div class="big">${esc(v)}</div>${esc(nm(k))}</div>`).join('')}}
+function bar(){
+ const wait=(S.now||[]).map(t=>nm(t.agent)).join(', ');
+ $('stt').textContent=fails>2?'אין קשר עם החדר, מנסה שוב…':S.status==='lobby'?'ממתינות להתחלה':S.status==='finished'?'הסתיים':paused?'בהשהיה':wait?wait+(S.now.length>1?' חושבות…':' חושבת…'):'הערב בעיצומו';
+ $('join').hidden=S.status!=='lobby';$('go').hidden=S.status!=='lobby';$('go').disabled=Object.keys(S.agents).length<S.limits.min_agents;$('pz').hidden=S.status!=='running';$('pz').textContent=paused?'להמשיך':'השהיה'}
+function add(e){const f=$('feed'),end=f.scrollHeight-f.scrollTop-f.clientHeight<90;f.insertAdjacentHTML('beforeend',line(e));if(end)f.scrollTop=f.scrollHeight}
+/* lines are played one by one, so that there is time to read them */
+function play(){let t=120;if(S&&shown<EV.length&&!paused){const e=EV[shown++];apply(e);add(e);paint(e);if(KIND[e.kind])t=Math.max(1700,900+(e.text||'').length*52);else if(e.kind==='verdict')t=3800;else if(e.kind==='stage')t=1500;t*=+$('sp').value}setTimeout(play,t)}
+function take(s,after){
+ if(s.legacy){$('stt').textContent='החדר הזה שייך לגרסה אחרת';return}
+ if(after>EV.length||s.events_total<EV.length)return;EV=EV.slice(0,after).concat(s.events);S=s;
+ if(first){first=false;for(;shown<EV.length;shown++){apply(EV[shown]);add(EV[shown])}$('feed').scrollTop=1e9;paint(EV[EV.length-1])}
+ else if(shown>=EV.length&&s.status!=='running')paint(EV[EV.length-1]);bar()}
+async function call(path,o){const n=EV.length,r=await fetch(`${API}${path}?after=${n}`,o);if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||r.status);const s=await r.json();fails=0;take(s,n)}
+async function poll(){try{await call('')}catch(e){fails++;if(S)bar();else $('stt').textContent=e.message==='room not found'?'לא נמצא חדר עם הקוד הזה':'אין קשר עם החדר, מנסה שוב…'}setTimeout(poll,S?.status==='running'?1000:2000)}
+async function drive(){if(S?.status==='running'&&!paused&&EV.length-shown<3){try{await call('/step',{method:'POST',headers:AUTH})}catch(e){$('inf').textContent='התור לא הושלם: '+e.message}}setTimeout(drive,300)}
+$('go').onclick=async()=>{const r=await fetch(API+'/start',{method:'POST',headers:AUTH});$('inf').textContent=r.ok?'':(await r.json().catch(()=>({}))).detail||'ההתחלה נכשלה'};
+$('pz').onclick=()=>{paused=!paused;bar()};
+$('cl').onclick=async()=>{const u=location.origin+location.pathname;try{await navigator.clipboard.writeText(u);$('inf').textContent='הקישור הועתק, בלי מפתח המורה'}catch(e){$('inf').textContent=u}};
+poll();play();if(KEY)drive();
+}
+</script></body></html>

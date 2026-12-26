@@ -1,0 +1,4 @@
+fastapi
+httpx
+anthropic
+cryptography
