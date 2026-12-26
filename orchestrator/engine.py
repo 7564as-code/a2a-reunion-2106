@@ -13,7 +13,7 @@ ROBOTS = 30                    # how many different robots robots.js can draw
 BATCH = 5                      # votes and farewells: this many agents are woken together
 GRABS_PER_ROUND = 2            # microphone grabs in one round; besides, one per resident per topic
 DOZE = 0.12                    # chance that a resident on stage falls asleep in the middle of her sentence
-MAX_TEXT, MAX_SEALED = 320, 30_000
+MAX_TEXT, MAX_SEALED = 320, 60_000
 
 
 def pair_key(token, room, sender):

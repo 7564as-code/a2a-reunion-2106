@@ -35,10 +35,20 @@ def clean_answers(raw):
         for k in ([f"{f['id']}{i}" for i in range(len(f["pairs"]))] if f["kind"] == "scales" else [f["id"]]):
             v = str(raw.get(k, "")).strip()[:600] if isinstance(raw, dict) else ""
             if f["kind"] == "scales": v = v if v in "12345" and len(v) == 1 else ""
-            if f["kind"] == "choice": v = v if v.isdecimal() and int(v) < len(f["options"]) else ""
+            if f["kind"] == "choice": v = v if v == "x" or (v.isdecimal() and int(v) < len(f["options"])) else ""
             if v: out[k] = v
+        if f["kind"] in ("choice", "scales") and isinstance(raw, dict):                    # "something else", in her own words
+            own = str(raw.get(f["id"] + "_x", "")).strip()[:300]
+            if own and (f["kind"] == "scales" or out.get(f["id"]) == "x"): out[f["id"] + "_x"] = own
+            elif out.get(f["id"]) == "x": del out[f["id"]]
     if isinstance(raw, dict) and str(raw.get("fix", "")).strip(): out["fix"] = str(raw["fix"]).strip()[:600]
     return out
+
+
+def missing(a):
+    """Numbers of the questions that still need an answer. Everything is required, except questions marked optional."""
+    need = lambda f: [f"{f['id']}{i}" for i in range(len(f["pairs"]))] if f["kind"] == "scales" else [f["id"]]
+    return [n for n, q in enumerate(QUESTIONS, 1) if not q.get("optional") and any(not a.get(k) for f in q["fields"] for k in need(f))]
 
 
 def writing_style(msg):
@@ -59,8 +69,9 @@ def persona_text(a):
             for i, (x, y) in enumerate(f["pairs"]):
                 v = int(a.get(f"{f['id']}{i}", 0))
                 if v: lines.append("- " + (f"באמצע בין \"{x}\" ל\"{y}\"" if v == 3 else ("מאוד: " if v in (1, 5) else "נוטה ל: ") + (x if v < 3 else y)))
+            if a.get(f["id"] + "_x"): lines.append("- ועוד עליי, במילים שלי: " + a[f["id"] + "_x"])
         elif f.get("ai") and a.get(f["id"]):
-            lines.append(f"- {f['ai']}: {f['options'][int(a[f['id']])] if f['kind'] == 'choice' else a[f['id']]}")
+            lines.append(f"- {f['ai']}: {a[f['id']] if f['kind'] != 'choice' else a[f['id'] + '_x'] if a[f['id']] == 'x' else f['options'][int(a[f['id']])]}")
     if a.get("msg"): lines.append("- סגנון הכתיבה שלי: " + writing_style(a["msg"]))
     if a.get("fix"): lines.append("- תיקון חשוב שלי, אחרי בדיקה: " + a["fix"])
     return "\n".join(lines)
@@ -171,12 +182,12 @@ def build_agent(answers, token, brain, arena_url, secret=""):
     @app.post("/connect")
     def connect(body: dict, request: Request):
         owner(body); a = clean_answers(body.get("answers"))
-        if not a.get("name"): raise HTTPException(400, "חסר שם או כינוי בשאלה הראשונה")
         if not arena_url: raise HTTPException(503, "כתובת הזירה עוד לא מוגדרת: כותבים אותה בקובץ arena_url.txt או במשתנה ARENA_URL ב-Vercel")
         room = str(body.get("room", "")).strip(); link = urllib.parse.urlparse(room)
         if link.netloc and link.netloc != urllib.parse.urlparse(arena_url).netloc: raise HTTPException(400, f"הקישור שייך לזירה אחרת. הסוכנת מוגדרת לזירה {arena_url}")
         code = (link.path.rstrip("/").split("/")[-1] if link.netloc else room).upper()
         if not re.fullmatch(r"[A-Z0-9]{6}", code): raise HTTPException(400, "קוד החדר הוא שש אותיות או ספרות")
+        if missing(a): raise HTTPException(400, "חסרות תשובות בשאלות: " + ", ".join(map(str, missing(a))))
         try: r = httpx.post(f"{arena_url}/api/rooms/{code}/agents", timeout=45, json={"name": a["name"][:40], "url": base(request), "token": token, "sealed": sealer.seal(a)})
         except httpx.HTTPError: raise HTTPException(502, "אין קשר עם הזירה. נסי שוב עוד רגע.")
         if r.status_code != 200:

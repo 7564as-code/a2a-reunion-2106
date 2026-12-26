@@ -201,10 +201,30 @@ def test_agent_checks_who_is_calling():
 
 def test_questionnaire_page_needs_the_password():
     agent = agent_for(rules)
-    assert agent.get("/").status_code == 200 and len(agent.get("/questions.json").json()) == 10
+    assert agent.get("/").status_code == 200 and len(agent.get("/questions.json").json()) == len(ra.QUESTIONS)
     for path in ("/connect", "/preview"): assert agent.post(path, json={"password": "x", "answers": ANSWERS}).status_code == 401
     assert agent.post("/connect", json={"password": "tok", "answers": ANSWERS, "room": "https://evil.example/room/ABC123"}).status_code == 400
     assert agent_for(rules, "").post("/connect", json={"password": "tok", "answers": ANSWERS, "room": "ABC123"}).status_code == 503
+
+def full_answers():
+    a = {}
+    for q in ra.QUESTIONS:
+        if q.get("optional"): continue
+        for f in q["fields"]:
+            if f["kind"] == "scales": a.update({f"{f['id']}{i}": "2" for i in range(len(f["pairs"]))})
+            else: a[f["id"]] = "0" if f["kind"] == "choice" else "תשובה"
+    return a
+
+def test_every_question_is_required_except_the_optional_one(monkeypatch):
+    a = full_answers(); assert ra.missing(ra.clean_answers(a)) == [] and [q["title"] for q in ra.QUESTIONS if q.get("optional")] == [ra.QUESTIONS[-1]["title"]]
+    sent = []; monkeypatch.setattr(ra.httpx, "post", lambda u, **k: sent.append(k["json"]) or httpx.Response(200, json={"agent_id": "a1"}))
+    go = lambda x: agent_for(rules).post("/connect", json={"password": "tok", "answers": x, "room": "ABC123"})
+    for k in ("name", "p4", "s6", "role", "bag"): assert go({x: y for x, y in a.items() if x != k}).status_code == 400
+    assert not sent and go(a).status_code == 200 and "sealed" in sent[0]
+
+def test_own_words_instead_of_a_ready_option():
+    a = ra.clean_answers({"role": "x", "role_x": "בורחת לשירותים", "s0": "1", "s_x": "תלוי ביום", "angr": "x", "pupil": "0", "pupil_x": "ישן"})
+    p = ra.persona_text(a); assert "בורחת לשירותים" in p and "תלוי ביום" in p and "angr" not in a and "זו ששואלת" in p and "ישן" not in p
 
 def test_llm_brain_and_its_fallback(monkeypatch):
     a = arena(5); t = until(a, "vote")[0]; b = a.briefing(t["agent"], "http://arena", t); b["sealed"] = ""
