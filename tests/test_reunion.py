@@ -123,6 +123,11 @@ def test_rooms_and_pages():
     assert c.get(f"/room/{d['code']}").status_code == 200 and c.get("/").status_code == 200 and "robot" in c.get("/robots.js").text
     assert c.get(f"/api/rooms/{d['code']}/agent-spec.json").status_code == 200 and c.get("/api/rooms", headers=H).status_code == 200
 
+def test_both_sites_share_the_same_knitting():
+    for f in ("knit.js", "robots.js"):
+        assert (ROOT / "orchestrator" / f).read_bytes() == (ROOT / "student-agent" / f).read_bytes()
+        assert c.get("/" + f).status_code == 200 and TestClient(ra.build_agent({}, "t", rules, "")).get("/" + f).status_code == 200
+
 def test_simultaneous_changes_are_not_lost():
     s = MemoryStore()
     async def run():

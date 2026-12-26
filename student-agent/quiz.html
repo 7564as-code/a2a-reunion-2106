@@ -2,55 +2,52 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>השאלון של הסוכנת שלי</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alef:wght@400;700&family=Suez+One&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Miriam+Libre:wght@400;700&family=Secular+One&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#8c1d40,#34091a);--on:#ffe9df;--panel:light-dark(#ffd9cf,#54142b);--ink:light-dark(#2e0b1a,#ffe9df);--field:light-dark(#fff1ea,#3d0c1e);--sun:#f0b429;--teal:light-dark(#0f6466,#8fd6cf)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--on);font:17px/1.55 Alef,Arial,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Suez One",Alef,serif;font-weight:400;line-height:1.1;margin:0}
-.w{max-width:1000px;margin:auto;padding-inline:16px}
-button{font:700 17px Alef,Arial,sans-serif;min-height:48px;padding:8px 22px;border:0;outline:2px dashed #2e0b1a;outline-offset:-6px;background:var(--sun);color:#2e0b1a;cursor:pointer}
-button.b{background:#f7a1b5}
-:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
-[hidden]{display:none!important}
+:root{color-scheme:light;--n:#232a63;--ink:#1b1f4d;--w:#fff8ef;--r:#e2506a;--y:#ffc545;--t:#35a79c;--l:#ece2ff;--p:#f7a8c4}
+*{box-sizing:border-box;min-width:0}body{margin:0;background-color:var(--n);color:var(--w);font:17px/1.55 "Miriam Libre",Arial,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Secular One","Miriam Libre",Arial,sans-serif;font-weight:400;line-height:1.15;margin:0}a{color:inherit}[hidden]{display:none!important}
+.w{max-width:1180px;margin:auto;padding-inline:16px}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+canvas{display:block}.k{overflow:hidden;width:100%}
+.tag{background:var(--w);color:var(--ink);outline:2px dashed var(--r);outline-offset:-7px;padding:16px 20px}
+button,select{font:700 17px "Miriam Libre",Arial,sans-serif;min-height:48px;padding:8px 22px;border:0;border-radius:0;outline:2px dashed var(--ink);outline-offset:-6px;background:var(--y);color:var(--ink);cursor:pointer}button.b,select{background:var(--p)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--t);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
-<style>
-header{padding-block:28px 16px}h1{font-size:clamp(32px,6vw,50px)}header p{margin:8px 0 0;max-width:62ch}
-#bl{display:grid;grid-template-columns:repeat(10,1fr);direction:rtl;padding:0;margin:0;border-inline:10px dotted var(--sun)}
-#bl button{all:unset;cursor:pointer;aspect-ratio:1;display:block;position:relative}
-#bl button:focus-visible{outline:3px solid #fff;outline-offset:-3px;z-index:1}
-#bl svg{display:block;width:100%;height:100%}
-#bl [aria-current=step]{box-shadow:0 0 0 4px var(--sun);z-index:1}
-@media(max-width:560px){#bl{grid-template-columns:repeat(5,1fr)}}
 </style>
-<header class="w"><h1>מי תהיי בשנת 2106?</h1>
-<p><span id="cnt"></span>רובן בלחיצה, והמילוי לא אמור לקחת יותר מ-15 דקות. כדאי להשקיע ולענות בתשומת לב, כדי שנוכל להכין לך פרופיל לעוד 80 שנה.</p>
-<p><b>טיפ:</b> גם בשאלות של בחירה אפשר להוסיף משפט משלך. כל משפט שתוסיפי יהפוך את הסוכנת שלך לדומה לך יותר.</p>
-<p>כל תשובה סורגת ריבוע בשמיכה.</p></header>
-<div class="w"><div id="bl" role="group" aria-label="השאלות, ריבוע לכל שאלה"></div></div>
+</head><body>
 <style>
-main{background:var(--panel);color:var(--ink);margin-top:24px;padding-block:28px 48px;min-height:60vh}
-h2{font-size:clamp(25px,4.4vw,36px);max-width:26ch}h2:focus{outline:0}
+#in{display:grid;gap:10px;margin-block:18px;max-width:none}#in p{margin:0;max-width:75ch}
+#bl{display:grid;grid-template-columns:repeat(9,1fr);max-width:900px;margin:0 auto;padding:0 0 26px;gap:3px}
+#bl button{all:unset;cursor:pointer;display:block;position:relative}#bl img{display:block;width:100%}
+#bl b{position:absolute;inset:0;display:grid;place-items:center;font:400 clamp(16px,3.4vw,30px) "Secular One","Miriam Libre",Arial;color:var(--w)}
+#bl [aria-current=step]{box-shadow:0 0 0 4px var(--y);z-index:1}#bl button:focus-visible{outline:3px solid #fff;outline-offset:3px;z-index:2}
+#bl .new img{animation:kn .8s steps(15)}@keyframes kn{from{clip-path:inset(0 0 100% 0)}}
+main{background:var(--l);color:var(--ink);padding-block:0 48px;min-height:60vh}main .w{max-width:860px;padding-top:26px}
+h2{font-size:clamp(26px,4.4vw,38px);max-width:26ch}h2:focus{outline:0}
 .h{margin:8px 0 20px;max-width:64ch}
-label{display:block;font-weight:700;margin-bottom:14px;max-width:680px}
-input[type=text],input[type=password],textarea{display:block;width:100%;margin-top:4px;padding:11px 12px;font:17px/1.5 Alef,Arial,sans-serif;color:var(--ink);background:var(--field);border:2px solid var(--ink);border-radius:0}
-textarea{min-height:110px;resize:vertical}
-::placeholder{color:var(--ink);opacity:.62}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:0 18px;max-width:680px}
-fieldset{border:0;padding:0;margin:0 0 26px;max-width:760px}legend{font-weight:700;padding:0;margin-bottom:6px}
-.o{display:flex;gap:10px;align-items:center;font-weight:400;margin:0 0 6px;padding:9px 12px;background:var(--field);border:2px solid transparent;cursor:pointer;min-height:46px}
-.o:has(:checked){border-color:var(--ink);font-weight:700}
-.ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:6px}.ch .o{margin:0}.add{margin-top:12px}.add small{display:block;font-weight:400;font-size:15px}.o input{accent-color:var(--teal);width:19px;height:19px;flex:none;margin:0}
+label{display:block;font-weight:700;margin-bottom:14px}
+input[type=text],input[type=password],textarea{display:block;width:100%;margin-top:4px;padding:11px 12px;font:17px/1.5 "Miriam Libre",Arial,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:0}
+textarea{min-height:120px;resize:vertical}::placeholder{color:var(--ink);opacity:.62}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:0 18px}
+fieldset{border:0;padding:0;margin:0 0 26px}legend{font-weight:700;padding:0;margin-bottom:6px}
+.ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px}
+.o{display:flex;gap:10px;align-items:center;font-weight:400;margin:0;padding:10px 14px;background:#fff;cursor:pointer;min-height:48px;outline:2px dashed transparent;outline-offset:-5px}
+.o:has(:checked){background:var(--y);outline-color:var(--ink);font-weight:700}.o:has(:focus-visible){box-shadow:0 0 0 3px var(--t)}
+.o input{accent-color:var(--ink);width:19px;height:19px;flex:none;margin:0}
+.add{margin-top:12px}.add small{display:block;font-weight:400;font-size:15px}
 .s{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;margin-bottom:14px;font-weight:400}
-.s span:nth-child(2){text-align:end}.s input{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--teal)}
-.s.no input{opacity:.45}
-nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
-#need{font-weight:700;margin:4px 0 0}button:disabled{opacity:.5}#smp p{background:var(--field);border:2px solid var(--ink);padding:10px 14px;margin:0 0 10px;max-width:680px}#ok{font-weight:700}#ok a{color:inherit}.n{font-size:15px;margin-top:26px;max-width:64ch}
+.s span:nth-child(2){text-align:end}.s input{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--r)}.s.no input{opacity:.45}
+nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}#need{font-weight:700;color:#a3203c;margin:4px 0 0}
+#smp p{background:#fff;padding:10px 14px;margin:0 0 10px}#ok{font-weight:700}
+.n{font-size:15px;margin-top:26px;max-width:70ch}
 </style>
-<main><div class="w"><form id="f" novalidate></form>
-<section id="r" hidden><h2 tabindex="-1" id="rt">השמיכה מוכנה</h2><p class="h" id="miss"></p>
+<header><h1 class="vh">מי תהיי בשנת 2106?</h1><div class="k"><canvas id="hero" aria-hidden="true"></canvas></div>
+<div class="w"><div class="tag" id="in"><p><span id="cnt"></span>רובן בלחיצה, והמילוי לא אמור לקחת יותר מ-15 דקות. כדאי להשקיע ולענות בתשומת לב, כדי שנוכל להכין לך פרופיל לעוד 80 שנה.</p>
+<p><b>טיפ:</b> גם בשאלות של בחירה אפשר להוסיף משפט משלך. כל משפט שתוסיפי יהפוך את הסוכנת שלך לדומה לך יותר.</p>
+<p>כל תשובה סורגת עוד תמונה בפסיפס.</p></div>
+<div id="bl" role="group" aria-label="השאלות, ריבוע סרוג לכל שאלה"></div></div></header>
+<main><div class="k"><canvas id="edge" aria-hidden="true"></canvas></div><div class="w"><form id="f" novalidate></form>
+<section id="r" hidden><h2 tabindex="-1" id="rt">הפסיפס מוכן</h2><p class="h" id="miss"></p>
 <label>הסיסמה של הסוכנת<input type="password" id="pw" autocomplete="off" dir="ltr"></label>
 <p class="h">זו הסיסמה שהמצאת וכתבת ב-Vercel תחת AGENT_TOKEN.</p>
 <h2>זה נשמע כמוך?</h2><p class="h">הסוכנת תכתוב שלוש הודעות כמו שאת היום. לא נשמע כמוך? כותבים מה לתקן ובודקים שוב.</p>
@@ -64,6 +61,7 @@ nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
 <button id="cl" type="button" class="b" style="margin-top:26px">מחיקת התשובות מהדפדפן</button></section>
 <p class="n">התשובות נשמרות בדפדפן הזה. כשנכנסים לחדר הן נשלחות לזירה מוצפנות, ורק הסוכנת שלך יכולה לפתוח אותן. ספק ה-AI מקבל אותן כדי לדבר בשמך. לא כותבים שם משפחה, טלפון או כתובת.</p>
 </div></main>
+<script src="knit.js"></script><script src="robots.js"></script>
 <script>
 {
 let Q=[],SL=[];
@@ -77,20 +75,22 @@ const filled=(f,id)=>!!v(id)||(f.kind==='choice'&&!!v(id+'_x'));
 const empty=q=>q.fields.flatMap(f=>(f.kind==='scales'?f.pairs.map((_,i)=>f.id+i):[f.id]).filter(id=>!filled(f,id)));
 const done=q=>q.optional?empty(q).length<q.fields.length:!empty(q).length;
 const lacking=()=>Q.map((q,n)=>q.optional||done(q)?0:n+1).filter(Boolean);
-const P=['#f0b429','#127475','#e4572e','#f7a1b5','#ffe9df','#5fa8a0','#b83b5e','#f58f4b'];
-function sq(q,n){
- if(!done(q))return `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="7" y="7" width="86" height="86" fill="none" stroke="#ffe9df" stroke-width="3" stroke-dasharray="7 6"/><text x="50" y="64" text-anchor="middle" font-size="38" font-family="Suez One,serif" fill="#ffe9df">${n+1}</text></svg>`;
- let h=n*7+3;for(const c of ids(q).map(v).join('|'))h=(h*31+c.codePointAt(0))>>>0;
- const s=1+2*(h%4),c=[0,1,2,3].map(k=>P[(n*3+h%8+k*s)%8]),m=6+(h>>>5)%3*2;
- let p='';for(let k=0;k<m;k++)p+=`<ellipse cx="50" cy="33" rx="${m>8?7:9}" ry="13" transform="rotate(${k*360/m} 50 50)"/>`;
- return `<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="${c[0]}" d="M0 0h100v100H0z"/><path fill="none" stroke="#2e0b1a" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="5 4" d="M5 5h90v90H5z"/><path fill="${c[1]}" d="M12 12h76v76H12z"/><path fill="none" stroke="${c[2]}" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 9.4" d="M16 16h68v68H16z"/><g fill="${c[3]}" stroke="#2e0b1a" stroke-opacity=".3">${p}</g><circle cx="50" cy="50" r="9" fill="${c[0]}"/></svg>`}
-function blanket(){Q.forEach((q,n)=>{const b=$('q'+n);b.innerHTML=sq(q,n);b.setAttribute('aria-label',`שאלה ${n+1}: ${q.title}${done(q)?', נענתה':''}`);!S.end&&n===S.i?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current')})}
+const pics={},sq=(q,n,on)=>pics[n+''+on]??=Knit.knit(Knit.square(q.fields[0].id,n,on),12).toDataURL();
+let had=null;
+function blanket(){const now=Q.map(done);Q.forEach((q,n)=>{const b=$('q'+n),was=b.dataset.on===String(now[n]);
+ if(!was){b.dataset.on=now[n];b.innerHTML=`<img src="${sq(q,n,now[n])}" alt="">${now[n]?'':`<b>${n+1}</b>`}`;b.className=had&&now[n]?'new':''}
+ b.setAttribute('aria-label',`שאלה ${n+1}: ${q.title}${now[n]?', נענתה':''}`);!S.end&&n===S.i?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current')});had=now}
+Knit.dress(document.body,'n',9);
+Knit.scene($('hero'),w=>w<620?52:46,w=>w<620?5:w<1000?6:8,(g,n,R,w)=>{const wide=n>125;Knit.stars(g,n,R-10);Knit.band(g,R-8);
+ const a=wide?34:2,z=w<620?15:14,y=w<620?[5,24]:[4,22];Knit.title(g,'מי תהיי',z,y[0],a,n-a);Knit.title(g,'בשנת 2106?',z,y[1],a,n-a);
+ if(wide){Knit.put(g,4,1,robotGrid(7,1));Knit.put(g,n-32,1,robotGrid(19,1))}});
+Knit.scene($('edge'),3,w=>w<620?6:9,(g,n)=>{for(let i=0;i<n;i++){g[0][i]='r';g[1][i]=i%4<2?'y':'r';g[2][i]='r'}});
 const field=f=>f.kind==='choice'?`<fieldset><legend>${esc(f.label)}</legend><div class="ch">${f.options.map((o,i)=>`<label class="o"><input type="${f.max>1?'checkbox':'radio'}" name="${f.id}" id="${f.id}-${i}" value="${i}">${esc(o)}</label>`).join('')}</div><label class="add">להוסיף במילים שלך<small>לא חובה, אבל כל משפט שלך הופך את הסוכנת לדומה לך יותר</small><input type="text" id="${f.id}_x" maxlength="300" autocomplete="off"></label></fieldset>`
  :f.kind==='scales'?f.pairs.map((s,i)=>`<label class="s no"><span>${esc(s[0])}</span><span>${esc(s[1])}</span><input type="range" min="1" max="5" value="3" id="${f.id+i}" aria-label="${esc(s[0]+' מול '+s[1])}"></label>`).join('')+`<label>רוצה להוסיף משהו במילים שלך? (לא חובה)<input type="text" id="${f.id}_x" maxlength="300" autocomplete="off"></label>`
  :`<label>${esc(f.label)}${f.kind==='area'?`<textarea id="${f.id}" maxlength="600"></textarea>`:`<input type="text" id="${f.id}" maxlength="${f.id==='name'?40:600}" autocomplete="off">`}</label>`;
 function draw(focus){
  $('f').hidden=S.end;$('r').hidden=!S.end;blanket();save();
- if(S.end){const m=lacking();$('cn').disabled=!!m.length;$('miss').textContent=m.length?`כדי להיכנס לחדר צריך להשלים את השאלות: ${m.join(', ')}. לוחצים על הריבוע ועונים.`:'כל התשובות כאן. אין עוד שמיכה כזו.';$('fix').value=S.a.fix??'';$('ok').textContent='';if(focus)$('rt').focus();return}
+ if(S.end){const m=lacking();$('cn').disabled=!!m.length;$('miss').textContent=m.length?`כדי להיכנס לחדר צריך להשלים את השאלות: ${m.join(', ')}. לוחצים על הריבוע ועונים.`:'כל התשובות כאן. אין עוד פסיפס כזה.';$('fix').value=S.a.fix??'';$('ok').textContent='';if(focus)$('rt').focus();return}
  const q=Q[S.i],g=q.fields.length>3&&q.fields.every(f=>f.kind==='text');
  $('f').innerHTML=`<h2 tabindex="-1" id="qt">${esc(q.title)}</h2><p class="h">${esc(q.hint)}</p>${g?'<div class="two">':''}${q.fields.map(field).join('')}${g?'</div>':''}<p id="need" role="alert"></p><nav><button>${S.i===Q.length-1?'סיום':'לשאלה הבאה'}</button>${S.i?'<button type="button" class="b" id="bk">לשאלה הקודמת</button>':''}</nav>`;
  q.fields.forEach(f=>{

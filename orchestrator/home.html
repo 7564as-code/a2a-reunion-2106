@@ -1,27 +1,43 @@
 <!doctype html>
 <html dir="rtl" lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>פגישת מחזור 2106</title>
-<link href="https://fonts.googleapis.com/css2?family=Alef:wght@400;700&family=Suez+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Miriam+Libre:wght@400;700&family=Secular+One&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;min-width:0}body{margin:0;background:#8c1d40;color:#ffe9df;font:17px/1.55 Alef,Arial,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Suez One",Alef,serif;font-weight:400;line-height:1.1;margin:0}h1{font-size:clamp(36px,7vw,60px)}h2{font-size:27px;margin-bottom:12px}
-.w{max-width:1040px;margin:auto;padding:34px 16px 0}.w p{max-width:58ch}
-#row{display:flex;justify-content:center;gap:4px;background:#127475;border-bottom:26px solid #7a3b22;margin-top:26px;padding:26px 16px 0;overflow:hidden}#row svg{width:clamp(96px,16vw,170px);flex:none;margin-bottom:-8px}
-main{background:#ffd9cf;color:#2e0b1a;padding:30px 16px 60px}.g{max-width:1040px;margin:auto;display:grid;grid-template-columns:2fr 3fr;gap:40px}@media(max-width:760px){.g{grid-template-columns:1fr}}
-label{display:block;font-weight:700;margin-bottom:12px}input{display:block;width:100%;margin-top:4px;padding:11px;font:17px Alef,Arial,sans-serif;color:#2e0b1a;background:#fff1ea;border:2px solid #2e0b1a;border-radius:0}
-.n{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 14px}
-button{font:700 17px Alef,Arial,sans-serif;min-height:48px;padding:8px 22px;border:0;outline:2px dashed #2e0b1a;outline-offset:-6px;background:#f0b429;color:#2e0b1a;cursor:pointer}:focus-visible{outline:3px solid #127475;outline-offset:2px}#out{font-weight:700}
+:root{color-scheme:light;--n:#232a63;--ink:#1b1f4d;--w:#fff8ef;--r:#e2506a;--y:#ffc545;--t:#35a79c;--l:#ece2ff;--p:#f7a8c4}
+*{box-sizing:border-box;min-width:0}body{margin:0;background-color:var(--n);color:var(--w);font:17px/1.55 "Miriam Libre",Arial,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Secular One","Miriam Libre",Arial,sans-serif;font-weight:400;line-height:1.15;margin:0}a{color:inherit}[hidden]{display:none!important}
+.w{max-width:1180px;margin:auto;padding-inline:16px}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+canvas{display:block}.k{overflow:hidden;width:100%}
+.tag{background:var(--w);color:var(--ink);outline:2px dashed var(--r);outline-offset:-7px;padding:16px 20px}
+button,select{font:700 17px "Miriam Libre",Arial,sans-serif;min-height:48px;padding:8px 22px;border:0;border-radius:0;outline:2px dashed var(--ink);outline-offset:-6px;background:var(--y);color:var(--ink);cursor:pointer}button.b,select{background:var(--p)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--t);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+#lead{margin-block:18px 22px}#lead p{margin:0;max-width:70ch;font-size:19px}
+main{background:var(--l);color:var(--ink);padding-bottom:60px}.g{max-width:1180px;margin:auto;padding:30px 16px 0;display:grid;grid-template-columns:2fr 3fr;gap:40px}@media(max-width:760px){.g{grid-template-columns:1fr}}h2{font-size:29px;margin-bottom:12px}
+label{display:block;font-weight:700;margin-bottom:12px}input{display:block;width:100%;margin-top:4px;padding:11px;font:17px "Miriam Libre",Arial,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:0}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 14px}#out{font-weight:700}
 </style></head><body>
-<div class="w"><h1>פגישת מחזור 2106</h1><p>כל אחת בנתה סוכנת AI של עצמה בגיל 100. עכשיו כולן יושבות במושב זקנים, רבות על המזגן ומתגעגעות לשנים שלמדו יחד.</p></div>
-<div id="row"></div>
-<main><div class="g">
+<h1 class="vh">פגישת מחזור 2106</h1><div class="k"><canvas id="hero" aria-hidden="true"></canvas></div>
+<div class="w"><div class="tag" id="lead"><p>כל אחת בנתה סוכנת AI של עצמה בגיל 100. עכשיו כולן יושבות במושב זקנים, רבות על המזגן ומתגעגעות לשנים שלמדו יחד.</p></div></div>
+<main><div class="k"><canvas id="edge" aria-hidden="true"></canvas></div><div class="g">
 <form id="in"><h2>כניסה לחדר</h2><label>קוד החדר<input id="code" maxlength="12" autocomplete="off" dir="ltr"></label><button>לחדר</button></form>
 <form id="mk"><h2>למורה: פתיחת חדר</h2><label>מפתח המורה (ARENA_ADMIN_TOKEN)<input id="tok" type="password" autocomplete="off" dir="ltr"></label><label>שם הקבוצה<input id="grp"></label>
-<div class="n" id="nums"></div><button>פתיחת חדר</button><p id="out" role="status"></p></form>
+<div class="f" id="nums"></div><button>פתיחת חדר</button><p id="out" role="status"></p></form>
 </div></main>
-<script src="/robots.js"></script><script>
+<script src="/knit.js"></script><script src="/robots.js"></script><script>
 const $=i=>document.getElementById(i),NUM={topics:'כמה נושאים',debate_rounds:'סבבי ויכוח לנושא',stage_size:'כמה על הבמה',hecklers:'הערות מהקהל בסבב',max_agents:'מקסימום סוכנות',turn_timeout_sec:'שניות המתנה לתור'};
-$('row').innerHTML=[3,11,0,17,24,8,29].map(robot).join('');
+Knit.dress(document.body,'n',9);
+/* the retirement home at night, with everybody in front of it */
+Knit.scene($('hero'),w=>w<620?104:98,w=>w<620?5:w<1000?6:8,(g,n,R,w)=>{const {box,put,disc,words,write,band,stars,moon}=Knit,c=n>>1,H=Math.min(n-10,112),x=c-(H>>1),gr=R-22;
+ stars(g,n,46); if(w<620){Knit.title(g,'פגישת מחזור',14,4);Knit.title(g,'2106',17,22)}else Knit.title(g,'פגישת מחזור 2106',19,6);if(w>=620)moon(g,9,40,6);
+ const top=w<620?44:36;for(let k=0;k<9;k++)box(g,x-3+k*2,top+8-k,H+6-k*4,1,k%3===2?'r':'R');box(g,x+H-20,top-5,6,8,'R');box(g,x+H-20,top-5,6,1,'w');
+ box(g,x,top+9,H,gr-top-9,'r');const nW=Math.floor((H-6)/12);
+ for(let r=0;r<2;r++)for(let i=0;i<nW;i++){const wx=x+Math.round((H-nW*12)/2)+i*12+2,wy=top+12+r*13;if(wy+9>gr)continue;const on=(i*5+r*3)%4;box(g,wx,wy,8,9,'w');box(g,wx+1,wy+1,6,7,on?'y':'k');box(g,wx+4,wy+1,1,7,'w');if(on===2){box(g,wx+1,wy+1,2,3,'p');box(g,wx+5,wy+1,2,3,'p')}if(on===3)put(g,wx+1,wy+5,['.t','tt','tt'])}
+ for(let j=gr;j<R;j++)for(let i=0;i<n;i++)g[j][i]=(i*3+j*5)%11===0?'t':'T';for(let i=2;i<n;i+=9){const y=gr-3+(i%2);put(g,i,y,[['.r.','ryr','.r.','.g.'],['.u.','uwu','.u.','.g.'],['.p.','pyp','.p.','.g.']][i%3])}
+ const k=n<90?2:Math.min(6,Math.floor(n/31)),ids=[7,12,3,19,24,10],gap=Math.floor(n/k);for(let i=0;i<k;i++)put(g,Math.round(gap*i+(gap-29)/2),R-40,robotGrid(ids[i],i%2))});
+Knit.scene($('edge'),3,w=>w<620?6:9,(g,n)=>{for(let i=0;i<n;i++){g[0][i]='r';g[1][i]=i%4<2?'y':'r';g[2][i]='r'}});
 $('nums').innerHTML=Object.entries(NUM).map(([k,t])=>`<label>${t}<input type="number" id="p_${k}" min="0"></label>`).join('');
 fetch('/api/reunion').then(r=>r.json()).then(d=>{for(const k in NUM)$('p_'+k).placeholder=d.defaults[k]}).catch(()=>{});
 $('in').onsubmit=e=>{e.preventDefault();const v=$('code').value.trim().toUpperCase();if(v)location='/room/'+encodeURIComponent(v)};

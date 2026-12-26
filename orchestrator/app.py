@@ -52,8 +52,9 @@ def home(): return (ROOT / "home.html").read_text(encoding="utf-8")
 @app.get("/room/{code}", response_class=HTMLResponse)
 def room_page(code: str): return (ROOT / "dashboard.html").read_text(encoding="utf-8")
 
+@app.get("/knit.js")
 @app.get("/robots.js")
-def robots(): return Response((ROOT / "robots.js").read_text(encoding="utf-8"), media_type="text/javascript")
+def script(request: Request): return Response((ROOT / request.url.path.rsplit("/", 1)[-1]).read_text(encoding="utf-8"), media_type="text/javascript", headers={"Cache-Control": "public, max-age=3600"})
 
 # ---- lecturer: create / list rooms ----
 @app.post("/api/rooms")

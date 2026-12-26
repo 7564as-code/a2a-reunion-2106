@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import FastAPI, Header, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 import rules
 
 HERE = pathlib.Path(__file__).parent
@@ -169,6 +169,12 @@ def build_agent(answers, token, brain, arena_url, secret=""):
     # ---- the questionnaire page ----
     @app.get("/", response_class=HTMLResponse)
     def page(): return (HERE / "quiz.html").read_text(encoding="utf-8")
+
+    @app.get("/knit.js")
+    def knit_js(): return Response((HERE / "knit.js").read_text(encoding="utf-8"), media_type="text/javascript")
+
+    @app.get("/robots.js")
+    def robots_js(): return Response((HERE / "robots.js").read_text(encoding="utf-8"), media_type="text/javascript")
 
     @app.get("/questions.json")
     def questions(): return QUESTIONS
