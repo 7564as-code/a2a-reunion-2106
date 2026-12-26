@@ -139,7 +139,7 @@ def test_simultaneous_changes_are_not_lost():
 
 
 # ---------- the student agent ----------
-ANSWERS = {"name": "ריקי", "msg": "נוו איפה אתתת!!", "s0": "1", "role": "2", "no": "הגובה שלי, ציונים", "junk": "x"}
+ANSWERS = {"name": "ריקי", "msg": "נוו איפה אתתת!!", "s0": "1", "role": "2", "no": "0", "no_x": "הגובה שלי", "junk": "x"}
 
 def call(agent, room, sender, data, key=None):
     return agent.post("/a2a", headers={"Authorization": f"Bearer {key or pair_key('tok', room, sender)}"}, json={"jsonrpc": "2.0", "id": "1", "method": "message/send",
@@ -153,9 +153,9 @@ def test_answers_become_a_persona():
     assert ra.clean_answers({"s0": "9", "role": "99", "name": "x" * 5000}) == {"name": "x" * 600} and ra.clean_answers(None) == {}
 
 def test_off_limits_words_are_blocked():
-    no = ra.off_limits({"no": "הגובה שלי, ציונים"})
+    no = ra.off_limits({"no": "0", "no_x": "הגובה שלי"})
     assert ra.blocked("מדברים על הגובה שלה", no) and ra.blocked("קיבלת ציונים", no) and not ra.blocked("המזגן שלי", no)
-    assert ra.off_limits({"no": "הכול מותר"}) == [] and not ra.blocked("הכול מותר", [])
+    assert ra.off_limits({"no_x": "הכול מותר"}) == [] and not ra.blocked("הכול מותר", [])
 
 def test_sealed_answers_open_only_with_the_same_password_and_key():
     x = ra.Sealer("tok", "k").seal(ANSWERS)
@@ -222,9 +222,10 @@ def test_every_question_is_required_except_the_optional_one(monkeypatch):
     for k in ("name", "p4", "s6", "role", "bag"): assert go({x: y for x, y in a.items() if x != k}).status_code == 400
     assert not sent and go(a).status_code == 200 and "sealed" in sent[0]
 
-def test_own_words_instead_of_a_ready_option():
-    a = ra.clean_answers({"role": "x", "role_x": "בורחת לשירותים", "s0": "1", "s_x": "תלוי ביום", "angr": "x", "pupil": "0", "pupil_x": "ישן"})
-    p = ra.persona_text(a); assert "בורחת לשירותים" in p and "תלוי ביום" in p and "angr" not in a and "זו ששואלת" in p and "ישן" not in p
+def test_several_choices_and_own_words():
+    a = ra.clean_answers({"ang": "0,2,2,99,x,4,5", "role_x": "בורחת להביא קפה", "s0": "1", "s_x": "תלוי ביום", "eight": "1,2"}); p = ra.persona_text(a)
+    assert a["ang"] == "0,2,4" and a["eight"] == "1" and "בורחת להביא קפה" in p and "תלוי ביום" in p and "שלוש הודעות במקום אחת" in p
+    b = full_answers(); del b["role"]; assert ra.missing(ra.clean_answers(b)) and not ra.missing(ra.clean_answers({**b, "role_x": "שלי"}))
 
 def test_llm_brain_and_its_fallback(monkeypatch):
     a = arena(5); t = until(a, "vote")[0]; b = a.briefing(t["agent"], "http://arena", t); b["sealed"] = ""

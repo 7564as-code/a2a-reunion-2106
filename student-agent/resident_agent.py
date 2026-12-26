@@ -35,12 +35,11 @@ def clean_answers(raw):
         for k in ([f"{f['id']}{i}" for i in range(len(f["pairs"]))] if f["kind"] == "scales" else [f["id"]]):
             v = str(raw.get(k, "")).strip()[:600] if isinstance(raw, dict) else ""
             if f["kind"] == "scales": v = v if v in "12345" and len(v) == 1 else ""
-            if f["kind"] == "choice": v = v if v == "x" or (v.isdecimal() and int(v) < len(f["options"])) else ""
+            if f["kind"] == "choice": v = ",".join(map(str, sorted({int(n) for n in v.split(",") if n.isdecimal() and int(n) < len(f["options"])})[:f.get("max", 1)]))
             if v: out[k] = v
-        if f["kind"] in ("choice", "scales") and isinstance(raw, dict):                    # "something else", in her own words
+        if f["kind"] in ("choice", "scales") and isinstance(raw, dict):                    # what she added in her own words
             own = str(raw.get(f["id"] + "_x", "")).strip()[:300]
-            if own and (f["kind"] == "scales" or out.get(f["id"]) == "x"): out[f["id"] + "_x"] = own
-            elif out.get(f["id"]) == "x": del out[f["id"]]
+            if own: out[f["id"] + "_x"] = own
     if isinstance(raw, dict) and str(raw.get("fix", "")).strip(): out["fix"] = str(raw["fix"]).strip()[:600]
     return out
 
@@ -48,7 +47,7 @@ def clean_answers(raw):
 def missing(a):
     """Numbers of the questions that still need an answer. Everything is required, except questions marked optional."""
     need = lambda f: [f"{f['id']}{i}" for i in range(len(f["pairs"]))] if f["kind"] == "scales" else [f["id"]]
-    return [n for n, q in enumerate(QUESTIONS, 1) if not q.get("optional") and any(not a.get(k) for f in q["fields"] for k in need(f))]
+    return [n for n, q in enumerate(QUESTIONS, 1) if not q.get("optional") and any(not a.get(k) and not (f["kind"] == "choice" and a.get(k + "_x")) for f in q["fields"] for k in need(f))]
 
 
 def writing_style(msg):
@@ -70,8 +69,11 @@ def persona_text(a):
                 v = int(a.get(f"{f['id']}{i}", 0))
                 if v: lines.append("- " + (f"באמצע בין \"{x}\" ל\"{y}\"" if v == 3 else ("מאוד: " if v in (1, 5) else "נוטה ל: ") + (x if v < 3 else y)))
             if a.get(f["id"] + "_x"): lines.append("- ועוד עליי, במילים שלי: " + a[f["id"] + "_x"])
+        elif f["kind"] == "choice" and f.get("ai"):
+            said = [f["options"][int(n)] for n in a.get(f["id"], "").split(",") if n] + ([f"ובמילים שלי: {a[f['id'] + '_x']}"] if a.get(f["id"] + "_x") else [])
+            if said: lines.append(f"- {f['ai']}: {'; '.join(said)}")
         elif f.get("ai") and a.get(f["id"]):
-            lines.append(f"- {f['ai']}: {a[f['id']] if f['kind'] != 'choice' else a[f['id'] + '_x'] if a[f['id']] == 'x' else f['options'][int(a[f['id']])]}")
+            lines.append(f"- {f['ai']}: {a[f['id']]}")
     if a.get("msg"): lines.append("- סגנון הכתיבה שלי: " + writing_style(a["msg"]))
     if a.get("fix"): lines.append("- תיקון חשוב שלי, אחרי בדיקה: " + a["fix"])
     return "\n".join(lines)
@@ -80,7 +82,10 @@ def persona_text(a):
 SMALL = set("אין שום כלום הכל הכול מותר משנה בסדר דבר נושא נושאים שלי שלך עליי עלי על של את לא או גם כל זה אני יותר בבקשה לצחוק צוחקים".split())
 
 
-def off_limits(a): return [p.strip() for p in re.split(r"[,;\n]|\. ", a.get("no", "")) if any(w not in SMALL for w in p.split())]
+def off_limits(a):
+    ready = next((f["options"] for f in FIELDS if f["id"] == "no"), [])
+    chosen = [ready[int(n)] for n in a.get("no", "").split(",") if n.isdecimal() and int(n) < len(ready)]
+    return chosen + [p.strip() for p in re.split(r"[,;\n]|\. ", a.get("no_x", "")) if any(w not in SMALL for w in p.split())]
 
 
 def blocked(text, subjects):

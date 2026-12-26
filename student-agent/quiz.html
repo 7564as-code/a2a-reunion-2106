@@ -26,7 +26,8 @@ header{padding-block:28px 16px}h1{font-size:clamp(32px,6vw,50px)}header p{margin
 @media(max-width:560px){#bl{grid-template-columns:repeat(5,1fr)}}
 </style>
 <header class="w"><h1>מי תהיי בשנת 2106?</h1>
-<p><span id="cnt"></span>המילוי לא אמור לקחת יותר מ-10 דקות. כדאי להשקיע ולענות בתשומת לב, כדי שנוכל להכין לך פרופיל לעוד 80 שנה. ככל שתדייקי יותר, הסוכנת שלך תהיה אמיתית יותר ודומה לך יותר.</p>
+<p><span id="cnt"></span>רובן בלחיצה, והמילוי לא אמור לקחת יותר מ-15 דקות. כדאי להשקיע ולענות בתשומת לב, כדי שנוכל להכין לך פרופיל לעוד 80 שנה.</p>
+<p><b>טיפ:</b> גם בשאלות של בחירה אפשר להוסיף משפט משלך. כל משפט שתוסיפי יהפוך את הסוכנת שלך לדומה לך יותר.</p>
 <p>כל תשובה סורגת ריבוע בשמיכה.</p></header>
 <div class="w"><div id="bl" role="group" aria-label="השאלות, ריבוע לכל שאלה"></div></div>
 <style>
@@ -38,10 +39,10 @@ input[type=text],input[type=password],textarea{display:block;width:100%;margin-t
 textarea{min-height:110px;resize:vertical}
 ::placeholder{color:var(--ink);opacity:.62}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:0 18px;max-width:680px}
-fieldset{border:0;padding:0;margin:0 0 16px;max-width:680px}legend{font-weight:700;padding:0;margin-bottom:6px}
+fieldset{border:0;padding:0;margin:0 0 26px;max-width:760px}legend{font-weight:700;padding:0;margin-bottom:6px}
 .o{display:flex;gap:10px;align-items:center;font-weight:400;margin:0 0 6px;padding:9px 12px;background:var(--field);border:2px solid transparent;cursor:pointer;min-height:46px}
 .o:has(:checked){border-color:var(--ink);font-weight:700}
-.o input{accent-color:var(--teal);width:19px;height:19px;flex:none;margin:0}
+.ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:6px}.ch .o{margin:0}.add{margin-top:12px}.add small{display:block;font-weight:400;font-size:15px}.o input{accent-color:var(--teal);width:19px;height:19px;flex:none;margin:0}
 .s{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;margin-bottom:14px;font-weight:400}
 .s span:nth-child(2){text-align:end}.s input{grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--teal)}
 .s.no input{opacity:.45}
@@ -66,13 +67,13 @@ nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
 <script>
 {
 let Q=[],SL=[];
-const $=i=>document.getElementById(i),K='reunion2106';
+const $=i=>document.getElementById(i),K='reunion2106v27';
 const ids=q=>q.fields.flatMap(f=>f.kind==='scales'?f.pairs.map((_,i)=>f.id+i):[f.id]);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S={i:0,a:{},end:false};
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const v=id=>String(S.a[id]??'').trim();
-const filled=(f,id)=>f.kind==='choice'&&v(id)==='x'?!!v(id+'_x'):!!v(id);
+const filled=(f,id)=>!!v(id)||(f.kind==='choice'&&!!v(id+'_x'));
 const empty=q=>q.fields.flatMap(f=>(f.kind==='scales'?f.pairs.map((_,i)=>f.id+i):[f.id]).filter(id=>!filled(f,id)));
 const done=q=>q.optional?empty(q).length<q.fields.length:!empty(q).length;
 const lacking=()=>Q.map((q,n)=>q.optional||done(q)?0:n+1).filter(Boolean);
@@ -84,7 +85,7 @@ function sq(q,n){
  let p='';for(let k=0;k<m;k++)p+=`<ellipse cx="50" cy="33" rx="${m>8?7:9}" ry="13" transform="rotate(${k*360/m} 50 50)"/>`;
  return `<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="${c[0]}" d="M0 0h100v100H0z"/><path fill="none" stroke="#2e0b1a" stroke-opacity=".45" stroke-width="2.5" stroke-dasharray="5 4" d="M5 5h90v90H5z"/><path fill="${c[1]}" d="M12 12h76v76H12z"/><path fill="none" stroke="${c[2]}" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 9.4" d="M16 16h68v68H16z"/><g fill="${c[3]}" stroke="#2e0b1a" stroke-opacity=".3">${p}</g><circle cx="50" cy="50" r="9" fill="${c[0]}"/></svg>`}
 function blanket(){Q.forEach((q,n)=>{const b=$('q'+n);b.innerHTML=sq(q,n);b.setAttribute('aria-label',`שאלה ${n+1}: ${q.title}${done(q)?', נענתה':''}`);!S.end&&n===S.i?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current')})}
-const field=f=>f.kind==='choice'?`<fieldset><legend>${esc(f.label)}</legend>${f.options.map((o,i)=>`<label class="o"><input type="radio" name="${f.id}" id="${f.id}-${i}" value="${i}">${esc(o)}</label>`).join('')}<label class="o"><input type="radio" name="${f.id}" id="${f.id}-x" value="x">משהו אחר, במילים שלי</label><input type="text" id="${f.id}_x" data-for="${f.id}" maxlength="300" autocomplete="off" aria-label="תשובה במילים שלי" placeholder="לכתוב כאן"></fieldset>`
+const field=f=>f.kind==='choice'?`<fieldset><legend>${esc(f.label)}</legend><div class="ch">${f.options.map((o,i)=>`<label class="o"><input type="${f.max>1?'checkbox':'radio'}" name="${f.id}" id="${f.id}-${i}" value="${i}">${esc(o)}</label>`).join('')}</div><label class="add">להוסיף במילים שלך<small>לא חובה, אבל כל משפט שלך הופך את הסוכנת לדומה לך יותר</small><input type="text" id="${f.id}_x" maxlength="300" autocomplete="off"></label></fieldset>`
  :f.kind==='scales'?f.pairs.map((s,i)=>`<label class="s no"><span>${esc(s[0])}</span><span>${esc(s[1])}</span><input type="range" min="1" max="5" value="3" id="${f.id+i}" aria-label="${esc(s[0]+' מול '+s[1])}"></label>`).join('')+`<label>רוצה להוסיף משהו במילים שלך? (לא חובה)<input type="text" id="${f.id}_x" maxlength="300" autocomplete="off"></label>`
  :`<label>${esc(f.label)}${f.kind==='area'?`<textarea id="${f.id}" maxlength="600"></textarea>`:`<input type="text" id="${f.id}" maxlength="${f.id==='name'?40:600}" autocomplete="off">`}</label>`;
 function draw(focus){
@@ -94,18 +95,19 @@ function draw(focus){
  $('f').innerHTML=`<h2 tabindex="-1" id="qt">${esc(q.title)}</h2><p class="h">${esc(q.hint)}</p>${g?'<div class="two">':''}${q.fields.map(field).join('')}${g?'</div>':''}<p id="need" role="alert"></p><nav><button>${S.i===Q.length-1?'סיום':'לשאלה הבאה'}</button>${S.i?'<button type="button" class="b" id="bk">לשאלה הקודמת</button>':''}</nav>`;
  q.fields.forEach(f=>{
   if(f.kind==='scales')f.pairs.forEach((_,i)=>{const e=$(f.id+i);if(v(f.id+i)){e.value=v(f.id+i);e.parentNode.classList.remove('no')}}),$(f.id+'_x').value=S.a[f.id+'_x']??'';
-  else if(f.kind==='choice'){const e=v(f.id)!==''&&$(f.id+'-'+v(f.id));if(e)e.checked=true;$(f.id+'_x').value=S.a[f.id+'_x']??''}
+  else if(f.kind==='choice'){v(f.id).split(',').forEach(n=>{const e=n!==''&&$(f.id+'-'+n);if(e)e.checked=true});const e=$(f.id+'_x');e.value=S.a[f.id+'_x']??'';e.placeholder=f.placeholder??''}
   else{const e=$(f.id);e.value=S.a[f.id]??'';e.placeholder=f.placeholder??''}});
  if($('bk'))$('bk').onclick=()=>{S.i--;draw(1)};
  if(focus)$('qt').focus()}
 function put(e){const x=e.target;if(!x.matches('input,textarea'))return;if(e.type==='click'&&x.type!=='range')return;
- S.a[x.type==='radio'?x.name:x.id]=x.value;
- if(x.dataset.for&&x.value.trim()){S.a[x.dataset.for]='x';$(x.dataset.for+'-x').checked=true}
- if(x.type==='radio'&&x.value==='x')$(x.name+'_x').focus();
+ if(/radio|checkbox/.test(x.type)){const f=Q[S.i].fields.find(f=>f.id===x.name),on=[...document.getElementsByName(x.name)].filter(c=>c.checked);
+  if(on.length>f.max){x.checked=false;$('need').textContent=`אפשר לסמן עד ${f.max}. כדי להחליף, מורידים קודם סימון אחר.`;return}
+  S.a[x.name]=on.map(c=>c.value).join(',')}
+ else S.a[x.id]=x.value;
  if($('need'))$('need').textContent='';if(x.type==='range')x.parentNode.classList.remove('no');save();blanket()}
 $('f').addEventListener('input',put);$('f').addEventListener('click',put);
 $('f').addEventListener('submit',e=>{e.preventDefault();const q=Q[S.i],m=q.optional?[]:empty(q);
- if(m.length){$('need').textContent=q.fields[0].kind==='scales'?'צריך לגעת בכל הקווים. אלה שעוד לא נגעת בהם מופיעים בצבע חלש.':m.length>1?'חסרות עוד '+m.length+' תשובות בשאלה הזו.':'חסרה עוד תשובה אחת.';const e=$(v(m[0])==='x'?m[0]+'_x':m[0])||$(m[0]+'-0');if(e)e.focus();return}
+ if(m.length){$('need').textContent=q.fields[0].kind==='scales'?'צריך לגעת בכל הקווים. אלה שעוד לא נגעת בהם מופיעים בצבע חלש.':m.length>1?'חסרות עוד '+m.length+' תשובות בשאלה הזו.':'חסרה עוד תשובה אחת.';const e=$(m[0])||$(m[0]+'-0');if(e)e.focus();return}
  S.i<Q.length-1?S.i++:S.end=true;draw(1)});
 $('fix').addEventListener('input',e=>{S.a.fix=e.target.value;save()});
 async function ask(path,body,btn,busy){const t=btn.textContent;btn.disabled=true;btn.textContent=busy;
