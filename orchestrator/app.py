@@ -55,6 +55,9 @@ def guide(): return (ROOT / "guide.html").read_text(encoding="utf-8")
 @app.get("/room/{code}", response_class=HTMLResponse)
 def room_page(code: str): return (ROOT / "dashboard.html").read_text(encoding="utf-8")
 
+@app.get("/font.css")
+def font_css(): return Response((ROOT / "font.css").read_text(encoding="utf-8"), media_type="text/css", headers={"Cache-Control": "public, max-age=604800"})
+
 @app.get("/knit.js")
 @app.get("/robots.js")
 def script(request: Request): return Response((ROOT / request.url.path.rsplit("/", 1)[-1]).read_text(encoding="utf-8"), media_type="text/javascript", headers={"Cache-Control": "public, max-age=3600"})

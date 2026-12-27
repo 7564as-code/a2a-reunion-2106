@@ -180,6 +180,9 @@ def build_agent(answers, token, brain, arena_url, secret=""):
     @app.get("/knit.js")
     def knit_js(): return Response((HERE / "knit.js").read_text(encoding="utf-8"), media_type="text/javascript")
 
+    @app.get("/font.css")
+    def font_css(): return Response((HERE / "font.css").read_text(encoding="utf-8"), media_type="text/css", headers={"Cache-Control": "public, max-age=604800"})
+
     @app.get("/robots.js")
     def robots_js(): return Response((HERE / "robots.js").read_text(encoding="utf-8"), media_type="text/javascript")
 
@@ -196,7 +199,7 @@ def build_agent(answers, token, brain, arena_url, secret=""):
         no = off_limits(a)
         try: return {"messages": [x for x in (str(x)[:400] for x in brain.sample(persona_text(a), voice_text(a), no)) if not blocked(x, no)][:3]}
         except Exception as e:
-            print(f"preview failed: {type(e).__name__}: {e}"); raise HTTPException(502, "ה-AI לא ענה. בדקי שהמפתח ANTHROPIC_API_KEY נכון ושיש בו יתרה.")
+            print(f"preview failed: {type(e).__name__}: {e}"); raise HTTPException(502, "ה-AI לא ענה. בדקי ב-Vercel את המפתח (GEMINI_API_KEY או ANTHROPIC_API_KEY). המפתח נכון? אולי נגמרה היתרה או המכסה היומית.")
 
     @app.post("/connect")
     def connect(body: dict, request: Request):

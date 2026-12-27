@@ -7,15 +7,35 @@ answer(m, who, text)  someone grabs my microphone. Returns (True = I give it up,
 import json, os
 import rules
 
-MODEL = os.environ.get("AGENT_MODEL", "claude-haiku-5-5")
+CLAUDE = os.environ.get("AGENT_MODEL", "claude-haiku-5-5")
+GEMINI = os.environ.get("AGENT_MODEL", "gemini-3.8-flash,gemini-3.5-flash-lite").split(",")   # the second one takes over when the first has no quota left
+
+
+def ask_claude(system, user):
+    import anthropic
+    client = anthropic.Anthropic(timeout=15, max_retries=1)                  # reads ANTHROPIC_API_KEY
+    r = client.messages.create(model=CLAUDE, max_tokens=900, system=system, messages=[{"role": "user", "content": user}])
+    return "".join(b.text for b in r.content if b.type == "text")
+
+
+def ask_gemini(system, user):
+    import httpx
+    for i, model in enumerate(GEMINI, 1):
+        try:
+            r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model.strip()}:generateContent", timeout=15,
+                           headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"].strip()},
+                           json={"systemInstruction": {"parts": [{"text": system}]}, "contents": [{"role": "user", "parts": [{"text": user}]}],
+                                 "generationConfig": {"maxOutputTokens": 4000, "responseMimeType": "application/json", "thinkingConfig": {"thinkingLevel": "low"}}})
+            r.raise_for_status()
+            return "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"] if not p.get("thought"))
+        except Exception as e:
+            print(f"Gemini {model} failed: {type(e).__name__}: {e}")
+            if i == len(GEMINI): raise
 
 
 def ask_llm(system, user):
-    """Send a prompt, get parsed JSON back. To use another LLM provider, change only this function."""
-    import anthropic
-    client = anthropic.Anthropic(timeout=15, max_retries=1)                  # reads ANTHROPIC_API_KEY
-    r = client.messages.create(model=MODEL, max_tokens=900, system=system, messages=[{"role": "user", "content": user}])
-    text = "".join(b.text for b in r.content if b.type == "text")
+    """Send a prompt, get parsed JSON back. Uses the key you put in Vercel. For another LLM provider, change only this function."""
+    text = (ask_claude if os.environ.get("ANTHROPIC_API_KEY") or not os.environ.get("GEMINI_API_KEY") else ask_gemini)(system, user)
     start = min(i for i in (text.find("["), text.find("{")) if i >= 0)
     return json.JSONDecoder().raw_decode(text[start:])[0]
 

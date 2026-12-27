@@ -124,7 +124,7 @@ def test_rooms_and_pages():
     assert c.get(f"/api/rooms/{d['code']}/agent-spec.json").status_code == 200 and c.get("/api/rooms", headers=H).status_code == 200
 
 def test_both_sites_share_the_same_knitting():
-    for f in ("knit.js", "robots.js"):
+    for f in ("knit.js", "robots.js", "font.css"):
         assert (ROOT / "orchestrator" / f).read_bytes() == (ROOT / "student-agent" / f).read_bytes()
         assert c.get("/" + f).status_code == 200 and TestClient(ra.build_agent({}, "t", rules, "")).get("/" + f).status_code == 200
 
@@ -241,6 +241,16 @@ def test_llm_brain_and_its_fallback(monkeypatch):
     def boom(s, u): raise TimeoutError
     monkeypatch.setattr(brain, "ask_llm", boom)
     assert brain.decide(m)["type"] == "vote" and brain.create(m)[1] and brain.answer(m, {"name": "x"}, "y")[1]
+
+def test_gemini_key_works_and_falls_back_when_the_quota_is_over(monkeypatch):
+    import httpx
+    calls = []
+    def post(url, **k):
+        calls.append(url); ok = "lite" in url; q = httpx.Request("POST", url); assert k["headers"]["x-goog-api-key"] == "g"
+        return httpx.Response(200 if ok else 429, request=q, json={"candidates": [{"content": {"parts": [{"text": "x", "thought": True}, {"text": '{"messages": ["א"]}'}]}}]})
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False); monkeypatch.setenv("GEMINI_API_KEY", "g"); monkeypatch.setattr(httpx, "post", post)
+    assert brain.ask_llm("s", "u") == {"messages": ["א"]} and len(calls) == 2 and "3.8-flash:" in calls[0]
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "a"); monkeypatch.setattr(brain, "ask_claude", lambda s, u: '{"c": 1}'); assert brain.ask_llm("s", "u") == {"c": 1}
 
 def test_preview_uses_her_own_words_and_hides_what_is_off_limits(monkeypatch):
     seen = []
