@@ -25,7 +25,7 @@ const put=(g,x,y,rows)=>rows.forEach((r,j)=>[...r].forEach((c,i)=>{if(c!=='.'&&g
 const BAND=['rrrrrrrrrrrr','wwwwwwwwwwww','wwwttttwwwww','wwttyyttwwuw','wwttyyttwuuu','wwwttttwwwuw','wwwwwwwwwwww','rrrrrrrrrrrr'];
 const band=(g,y)=>BAND.forEach((r,j)=>{if(g[y+j])for(let i=0;i<g[0].length;i++)g[y+j][i]=r[i%12]});
 /* words in stitches: the text is painted small, and every dark dot becomes a stitch */
-function words(text,size,font='"Secular One",Arial'){const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),k=4,f=`${size*k}px ${font}`;x.font=f;const w=Math.ceil(x.measureText(text).width/k)+2,h=Math.ceil(size*1.22/RATIO);
+function words(text,size,font='"Playpen Sans Hebrew",Arial'){const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),k=4,f=`800 ${size*k}px ${font}`;x.font=f;const w=Math.ceil(x.measureText(text).width/k)+2,h=Math.ceil(size*1.22/RATIO);
  c.width=w*k;c.height=Math.ceil(h*k*RATIO);x.font=f;x.direction='rtl';x.textAlign='center';x.textBaseline='middle';x.fillText(text,c.width/2,c.height/2);
  const d=x.getImageData(0,0,c.width,c.height).data,out=[];
  for(let j=0;j<h;j++){let r='';for(let i=0;i<w;i++){let a=0,n=0;for(let v=Math.floor(j*k*RATIO);v<Math.min(c.height,(j+1)*k*RATIO);v++)for(let u=i*k;u<(i+1)*k;u++){a+=d[(v*c.width+u)*4+3];n++}r+=n&&a/n>118?'#':'.'}out.push(r)}
@@ -74,7 +74,7 @@ const square=(id,n,on)=>{const g=grid(13,15,on?GROUND[(n*2+Math.floor(n/9))%5]:'
 /* a full-width knitted picture: draw(g, columns, rows) fills the grid; redrawn when the width changes */
 function scene(el,rows,size,draw){let last=0;const go=()=>{const w=el.clientWidth;if(!w||w===last)return;last=w;const s=size(w),n=Math.ceil(w/s),d=Math.min(2,devicePixelRatio||1),R=typeof rows==='function'?rows(w,n):rows,g=grid(n,R,'n');draw(g,n,R,w);
   knit(g,s*d,el);el.style.height=el.height/d+'px';el.style.width=n*s+'px';el.style.maxWidth='none'};
- const box=el.parentNode;const ro=new ResizeObserver(()=>{el.style.width='100%';go()});ro.observe(box);(document.fonts?.load?document.fonts.load('60px "Secular One"','אב').catch(()=>{}):Promise.resolve()).then(()=>{last=0;el.style.width='100%';go()});return ()=>{last=0;el.style.width='100%';go()}}
+ const box=el.parentNode;const ro=new ResizeObserver(()=>{el.style.width='100%';go()});ro.observe(box);(document.fonts?.load?document.fonts.load('800 60px "Playpen Sans Hebrew"','אב').catch(()=>{}):Promise.resolve()).then(()=>{last=0;el.style.width='100%';go()});return ()=>{last=0;el.style.width='100%';go()}}
 const stars=(g,n,rows,k=17)=>{for(let i=3;i<n;i+=k){const y=2+(i*7)%Math.max(3,rows-4);if(g[y]?.[i]==='n'){g[y][i]='w';if(i%2)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(g[y+b]?.[i+a]==='n')g[y+b][i+a]='s'}}};
 const moon=(g,x,y,r)=>disc(g,x,y,r,'y',(i,j)=>{const a=i-x+r*.55,b=(j-y+r*.35)*RATIO;return a*a+b*b<r*r*.8});
 window.Knit={title,scene,stars,moon,YARN,knit,grid,box,disc,put,band,words,write,tile,dress,square,RATIO,mix};
