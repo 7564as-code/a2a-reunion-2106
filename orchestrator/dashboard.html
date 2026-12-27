@@ -43,7 +43,7 @@ main{background:var(--l);color:var(--ink);padding-bottom:60px}main .w{padding-to
 <div class="w" id="crowd"></div></section>
 <div class="w" id="opts" hidden></div>
 <main><div class="k"><canvas id="edge" aria-hidden="true"></canvas></div><div class="w">
-<section id="join" class="tag" hidden><h2>איך נכנסים?</h2><p>פותחים את הכתובת של הסוכנת שלך ב-Vercel, ממלאים את השאלון, ובסוף כותבים שם את קוד החדר <b id="cd2" dir="ltr"></b>.</p></section>
+<section id="join" class="tag" hidden><h2>איך נכנסים?</h2><p>פותחים את הכתובת של הסוכנת שלך ב-Vercel, ממלאים את השאלון, ובסוף כותבים שם את קוד החדר <b id="cd2" dir="ltr"></b>. <a href="/guide">כל ההוראות</a></p></section>
 <section id="res" hidden><h2>תארי הערב</h2><div id="tit"></div></section>
 <h2>מה נאמר עד עכשיו</h2><div id="feed" tabindex="0" aria-label="מה נאמר"></div></div></main>
 <script src="/knit.js"></script><script src="/robots.js"></script><script>
@@ -57,13 +57,14 @@ const YARN=['r','y','t'].map(c=>Knit.tile(c,9));
 //                                              // id -> title, question and options, as they arrive
 /* what each event does to the picture (V) and how it is written */
 const KIND={
- intro:e=>'מציגה את עצמה',choose:e=>'בוחרת נושא: '+(S.topics[e.topic]||''),speak:e=>(e.flip?'שינתה דעה! עכשיו היא בעד: ':'בעד: ')+(e.label??''),heckle:()=>'צועקת מהקהל',grab:e=>'חוטפת את המיקרופון ל'+nm(e.to),
+ intro:e=>'מציגה את עצמה',choose:e=>'בוחרת נושא: '+(S.topics[e.topic]||''),speak:e=>(e.flip?'שינתה דעה! עכשיו היא בעד: ':'בעד: ')+(e.label??'')+(e.ally?' · ברית עם '+nm(e.ally):'')+(e.hurt?' · נעלבה מ'+nm(e.hurt):''),heckle:()=>'צועקת מהקהל',grab:e=>'חוטפת את המיקרופון ל'+nm(e.to),
  yield:e=>'נקטעת באמצע המשפט',refuse:e=>'לא מוותרת על המיקרופון',vote:e=>(e.flip?'הפתיעה והצביעה: ':'מצביעה: ')+e.label,farewell:()=>'נפרדת'};
+const ACT={light:'ויכוח קליל',memory:'ויכוח על זיכרון',climax:'השיא'};
 const WHY={done:'הערב נגמר. אותו מקום מחר.',no_agents_left:'כל הסוכנות הפסיקו לענות'};
 const err=e=>e.code===401||e.code===403?'הסיסמה לא מתאימה':/Timeout/.test(e.error)?'לא ענתה בזמן':e.code?'החזירה שגיאה '+e.code:'אי אפשר להתחבר אליה';
 function apply(e){
  V.speaker=null;V.nap=null;
- if(e.kind==='stage'){V.stage=e.agents;V.topic=null;V.votes=[]}
+ if(e.kind==='stage'){V.act=e.act;V.stage=e.agents;V.topic=null;V.votes=[]}
  if(e.kind==='choose'||e.kind==='auto_topic'){V.topic={id:e.topic,title:S.topics[e.topic]};V.votes=[]}
  if(V.topic&&S.topic?.id===V.topic.id)V.topic={...S.topic};
  if(V.topic){const h=S.history.find(h=>h.id===V.topic.id);if(h&&!V.topic.options)V.topic.options=h.options}
@@ -76,8 +77,10 @@ function line(e){
  if(KIND[e.kind]){const k=e.kind==='speak'&&!e.label?'':KIND[e.kind](e);return `<div class="m">${rb(e.agent)}<p><b>${esc(nm(e.agent))}</b> <span class="k">${esc(k)}</span><br>${esc(e.text)}</p></div>`}
  switch(e.kind){
   case'register':return `<div class="sys">${esc(nm(e.agent))} נכנסה לחדר</div>`;case'start':return '<div class="hd">היכרות</div>';
-  case'stage':return `<div class="hd">נושא ${+e.n}. על הבמה: ${e.agents.map(k=>esc(nm(k))).join(', ')}</div>`;
+  case'stage':return `<div class="hd">${esc(ACT[e.act]||'')} (נושא ${+e.n}). על הבמה: ${e.agents.map(k=>esc(nm(k))).join(', ')}</div>`;
   case'auto_topic':return `<div class="sys">אף אחת לא בחרה, אז הנושא הוא: ${esc(S.topics[e.topic])}</div>`;
+  case'twist':return `<div class="hd">תפנית! ${esc(e.text)}</div>`;
+  case'enough':return '<div class="sys">כבר חוזרות על עצמן, אז עוברות להצבעה</div>';
   case'round':return `<div class="sys">סבב ${+e.n}</div>`;
   case'verdict':return `<div class="hd">${esc(verdict(e))}</div>`;
   case'finish':return `<div class="hd">${esc(WHY[e.reason]||e.reason)}</div>`;
@@ -89,11 +92,12 @@ function paint(e){
  const ids=Object.keys(S.agents),big=V.stage.length?V.stage:V.speaker?[V.speaker]:[],cls=k=>`r ${V.speaker===k?'on':''} ${V.nap===k?'nap':''} ${S.agents[k].status==='dead'?'off':''}`;
  const card=k=>`<div class="${cls(k)}" data-k="${esc(k)}">${rb(k,big.includes(k)&&V.stage.length)}<span>${esc(nm(k))}</span></div>`;
  $('stage').innerHTML=big.map(card).join('');$('crowd').innerHTML=ids.filter(k=>!big.includes(k)).map(card).join('');
- {const all=!big.length&&e?.kind!=='verdict';$('crowd').classList.toggle('all',all);$('cap').hidden=$('stage').hidden=all}
- $('ttl').textContent=V.topic?.title||(V.stage.length?'על מה רבים עכשיו?':S.status==='finished'?'עד הפגישה הבאה':S.phase==='farewell'?'פרידה':S.status==='lobby'?'מחכות לכולן':'היכרות');
+ {const all=!big.length&&!/verdict|twist/.test(e?.kind);$('crowd').classList.toggle('all',all);$('cap').hidden=$('stage').hidden=all}
+ $('ttl').textContent=V.topic?.title||(V.stage.length?(ACT[V.act]||'')+': על מה רבים עכשיו?':S.status==='finished'?'עד הפגישה הבאה':S.phase==='farewell'?'פרידה':S.status==='lobby'?'מחכות לכולן':'היכרות');
  $('sub').textContent=V.topic?.question||(S.status==='lobby'?`${ids.length} דיירות בחדר`:'');
- const say=e&&KIND[e.kind];$('bub').hidden=!(say||e?.kind==='verdict');
+ const say=e&&KIND[e.kind];$('bub').hidden=!(say||/verdict|twist/.test(e?.kind));
  if(say){$('who').textContent=`${nm(e.agent)} ${e.kind==='speak'&&!e.label?'':KIND[e.kind](e)}`;$('txt').textContent=e.text||'…'}
+ else if(e?.kind==='twist'){$('who').textContent='תפנית מההנהלה';$('txt').textContent=e.text}
  else if(e?.kind==='verdict'){$('who').textContent='תוצאות ההצבעה';$('txt').textContent=verdict(e)}
  const el=say&&document.querySelector(`[data-k="${e.agent}"]`);$('tail').hidden=!el||!big.includes(e.agent);
  if(el){const a=$('bub').getBoundingClientRect(),b=el.getBoundingClientRect();$('tail').style.left=Math.min(a.width-30,Math.max(30,b.left+b.width/2-a.left))+'px'}
@@ -106,7 +110,7 @@ function bar(){
  $('join').hidden=S.status!=='lobby';$('go').hidden=S.status!=='lobby';$('go').disabled=Object.keys(S.agents).length<S.limits.min_agents;$('pz').hidden=S.status!=='running';$('pz').textContent=paused?'להמשיך':'השהיה'}
 function add(e){const f=$('feed'),end=f.scrollHeight-f.scrollTop-f.clientHeight<90;f.insertAdjacentHTML('beforeend',line(e));if(end)f.scrollTop=f.scrollHeight}
 /* lines are played one by one, so that there is time to read them */
-function play(){let t=120;if(S&&shown<EV.length&&!paused){const e=EV[shown++];apply(e);add(e);paint(e);if(KIND[e.kind])t=Math.max(1700,900+(e.text||'').length*52);else if(e.kind==='verdict')t=3800;else if(e.kind==='stage')t=1500;t*=+$('sp').value}setTimeout(play,t)}
+function play(){let t=120;if(S&&shown<EV.length&&!paused){const e=EV[shown++];apply(e);add(e);paint(e);if(KIND[e.kind])t=Math.max(1700,900+(e.text||'').length*52);else if(/verdict|twist/.test(e.kind))t=4200;else if(e.kind==='stage')t=1500;t*=+$('sp').value}setTimeout(play,t)}
 function take(s,after){
  if(s.legacy){$('stt').textContent='החדר הזה שייך לגרסה אחרת';return}
  if(after>EV.length||s.events_total<EV.length)return;EV=EV.slice(0,after).concat(s.events);S=s;

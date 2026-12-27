@@ -3,7 +3,7 @@ from hmac import compare_digest
 import httpx
 from fastapi import FastAPI, HTTPException, Header, Request
 from fastapi.responses import HTMLResponse, Response
-from .engine import MAX_SEALED, TOPICS, Arena, new_room, pair_key, parse_memories
+from .engine import MAX_SEALED, TOPICS, Arena, new_room, pair_key
 from .store import make_store
 from .validation import build_scenario
 
@@ -42,12 +42,15 @@ def public_view(st, after=0):
     if not is_current(st): return {**out, "legacy": True}
     a = Arena(st)
     return {**out, "phase": st["phase"], "limits": st["scenario"]["limits"], "now": [{"agent": t["agent"], "act": t["act"]} for t in (st["now"] or {}).get("tasks", [])],
-            "result": st["result"], "topic": a.public_topic(), "history": st["history"], "topics": {k: t["title"] for k, t in TOPICS.items()},
+            "result": st["result"], "topic": {k: v for k, v in (a.public_topic() or {}).items() if k != "offered"} or None, "history": st["history"], "topics": {k: t["title"] for k, t in a.topics.items() if k in TOPICS or k in {h["id"] for h in st["history"]} | {(st["topic"] or {}).get("id")}},
             "agents": {k: a.public_agent(k) for k in st["agents"]},
             "events": st["events"][max(0, after):], "events_total": len(st["events"])}
 
 @app.get("/", response_class=HTMLResponse)
 def home(): return (ROOT / "home.html").read_text(encoding="utf-8")
+
+@app.get("/guide", response_class=HTMLResponse)
+def guide(): return (ROOT / "guide.html").read_text(encoding="utf-8")
 
 @app.get("/room/{code}", response_class=HTMLResponse)
 def room_page(code: str): return (ROOT / "dashboard.html").read_text(encoding="utf-8")
@@ -62,7 +65,7 @@ async def create_room(body: dict | None = None, authorization: str = Header(""))
     master(authorization)
     body = body or {}
     if len(str(body.get("memories") or "")) > 12_000: raise HTTPException(400, "רשימת הזיכרונות ארוכה מדי")
-    st = new_room(build_scenario(REUNION, body.get("params")), str(body.get("group", ""))[:60], parse_memories(body.get("memories")))
+    st = new_room(build_scenario(REUNION, body.get("params")), str(body.get("group", ""))[:60], str(body.get("memories") or ""))
     await store.create(st["code"], st)
     return {"code": st["code"], "admin_key": st["admin_key"], "join_url": f"/room/{st['code']}"}
 

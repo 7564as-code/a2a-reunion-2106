@@ -55,6 +55,7 @@ nav{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}#need{font-weight:700;c
 <label>מה לתקן? (לא חובה)<textarea id="fix" placeholder="למשל: אני כותבת הרבה יותר קצר, ובלי סימני קריאה"></textarea></label>
 <nav><button id="pv" type="button" class="b">לבדוק איך היא כותבת</button><button id="ed" type="button" class="b">חזרה לתשובות</button></nav>
 <h2 style="margin-top:34px">להיכנס לחדר</h2><p class="h">את הדמות שלך בגיל 100 לא רואים כאן. היא תומצא בהיכרות, מול כולן.</p>
+<label class="o" style="max-width:680px"><input type="checkbox" id="tch">אני המורה, לא תלמידה</label>
 <label>קוד החדר או הקישור מהמורה<input type="text" id="room" autocomplete="off" dir="ltr"></label>
 <nav><button id="cn" type="button">להכניס את הסוכנת לחדר</button></nav>
 <p id="ok" role="status"></p>
@@ -90,7 +91,7 @@ const field=f=>f.kind==='choice'?`<fieldset><legend>${esc(f.label)}</legend><div
  :`<label>${esc(f.label)}${f.kind==='area'?`<textarea id="${f.id}" maxlength="600"></textarea>`:`<input type="text" id="${f.id}" maxlength="${f.id==='name'?40:600}" autocomplete="off">`}</label>`;
 function draw(focus){
  $('f').hidden=S.end;$('r').hidden=!S.end;blanket();save();
- if(S.end){const m=lacking();$('cn').disabled=!!m.length;$('miss').textContent=m.length?`כדי להיכנס לחדר צריך להשלים את השאלות: ${m.join(', ')}. לוחצים על הריבוע ועונים.`:'כל התשובות כאן. אין עוד פסיפס כזה.';$('fix').value=S.a.fix??'';$('ok').textContent='';if(focus)$('rt').focus();return}
+ if(S.end){const m=lacking();$('cn').disabled=!!m.length;$('miss').textContent=m.length?`כדי להיכנס לחדר צריך להשלים את השאלות: ${m.join(', ')}. לוחצים על הריבוע ועונים.`:'כל התשובות כאן. אין עוד פסיפס כזה.';$('fix').value=S.a.fix??'';$('tch').checked=S.a.teacher==='1';$('ok').textContent='';if(focus)$('rt').focus();return}
  const q=Q[S.i],g=q.fields.length>3&&q.fields.every(f=>f.kind==='text');
  $('f').innerHTML=`<h2 tabindex="-1" id="qt">${esc(q.title)}</h2><p class="h">${esc(q.hint)}</p>${g?'<div class="two">':''}${q.fields.map(field).join('')}${g?'</div>':''}<p id="need" role="alert"></p><nav><button>${S.i===Q.length-1?'סיום':'לשאלה הבאה'}</button>${S.i?'<button type="button" class="b" id="bk">לשאלה הקודמת</button>':''}</nav>`;
  q.fields.forEach(f=>{
@@ -109,6 +110,7 @@ $('f').addEventListener('input',put);$('f').addEventListener('click',put);
 $('f').addEventListener('submit',e=>{e.preventDefault();const q=Q[S.i],m=q.optional?[]:empty(q);
  if(m.length){$('need').textContent=q.fields[0].kind==='scales'?'צריך לגעת בכל הקווים. אלה שעוד לא נגעת בהם מופיעים בצבע חלש.':m.length>1?'חסרות עוד '+m.length+' תשובות בשאלה הזו.':'חסרה עוד תשובה אחת.';const e=$(m[0])||$(m[0]+'-0');if(e)e.focus();return}
  S.i<Q.length-1?S.i++:S.end=true;draw(1)});
+$('tch').addEventListener('change',e=>{S.a.teacher=e.target.checked?'1':'';save()});
 $('fix').addEventListener('input',e=>{S.a.fix=e.target.value;save()});
 async function ask(path,body,btn,busy){const t=btn.textContent;btn.disabled=true;btn.textContent=busy;
  try{const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('pw').value,answers:S.a,...body})}),d=await r.json().catch(()=>({}));

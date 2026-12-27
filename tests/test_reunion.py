@@ -68,7 +68,7 @@ def test_microphone_grabs_are_limited():
             assert say(a, me, "but", type="say") == "you did not get the microphone"
         else: assert why == "no more microphone grabs" and say(a, me, "ok", type="say") is None
         if not a.st["queue"] and a.topic["round"] == 2: break
-    assert len(grabs) == 4 and len({k for _, k in grabs}) == 4 and [r for r, _ in grabs] == [1, 1, 2, 2]
+    assert len(grabs) == 2 and len({k for _, k in grabs}) == 2 and [r for r, _ in grabs] == [1, 2]
 
 def test_votes_and_verdict():
     a = arena(6); chair = until(a, "choose")[0]["agent"]; say(a, chair, type="choose", topic=a.topic["offered"][0])
@@ -78,7 +78,7 @@ def test_votes_and_verdict():
             assert say(a, x["agent"], type="vote", option=7) and say(a, x["agent"], type="vote", option=True)
             assert say(a, x["agent"], "ok", type="vote", option=2) is None and say(a, x["agent"], type="vote", option=1) == "not your turn"; n += 1
         t = wake(a)
-    assert n == 6 and a.st["history"][0]["count"] == [0, 0, 6] and a.st["history"][0]["winners"] == [2]
+    assert n == 6 and a.st["history"][0]["count"][:3] == [0, 0, 6] and a.st["history"][0]["winners"] == [2]
 
 def test_changing_my_mind_is_marked():
     a = arena(2); seen = {}
@@ -120,7 +120,7 @@ def test_only_the_right_key_can_report_or_read():
 def test_rooms_and_pages():
     assert c.post("/api/rooms", json={}).status_code == 401 and c.post("/api/rooms", headers=H, json={"params": {"topics": 0}}).status_code == 400
     d = c.post("/api/rooms", headers=H, json={}).json()
-    assert c.get(f"/room/{d['code']}").status_code == 200 and c.get("/").status_code == 200 and "robot" in c.get("/robots.js").text
+    assert c.get(f"/room/{d['code']}").status_code == 200 and c.get("/").status_code == 200 and "robot" in c.get("/robots.js").text and "Root Directory" in c.get("/guide").text
     assert c.get(f"/api/rooms/{d['code']}/agent-spec.json").status_code == 200 and c.get("/api/rooms", headers=H).status_code == 200
 
 def test_both_sites_share_the_same_knitting():
@@ -252,7 +252,7 @@ def test_shared_memories_are_dealt_once_and_stay_private():
     from orchestrator.engine import parse_memories
     assert parse_memories("כותרת\n* אחד\n•  שני\n\n") == ["אחד", "שני"] and parse_memories("א\nב") == ["א", "ב"] and parse_memories(None) == []
     names = [f"זיכרון{i}" for i in range(6)]
-    a = Arena(new_room(build_scenario(REUNION, {}), "", names))
+    a = Arena(new_room(build_scenario(REUNION, {}), "", "\n".join(names)))
     for i in range(10): a.register(f"S{i}", f"https://s{i}.example/a2a", f"t{i}")
     a.start(); dealt = []
     while t := wake(a):
@@ -268,3 +268,68 @@ def test_memory_prompt_does_not_invite_inventing():
     a = arena(5); t = until(a, "debate")[0]; b = a.briefing(t["agent"], "http://a", {**t, "nostalgic": True, "recall": "חידון חנוכה"}); b["sealed"] = ""
     m = ra.Room(b, ra.clean_answers(ANSWERS), ra.Sealer("tok", "k")); assert "חידון חנוכה" in brain.nostalgia(m)
     m.recall = ""; assert "בלי להמציא" in brain.nostalgia(m)
+
+BACKGROUND = """מי זו מי
+- כהן היא המורה.
+- לוי היא מזכירה.
+
+אירועים
+- טיול לים.
+- חידון בחנוכה.
+
+נושאים לוויכוח מהזיכרונות
+- איך קראו לחתול? | מיצי | שוקו
+- שורה בלי אפשרויות
+
+איך להשתמש בזכרונות
+- לא להמציא.
+"""
+
+def test_background_is_split_into_parts():
+    from orchestrator.engine import parse_background
+    b = parse_background(BACKGROUND)
+    assert b["who"] == ["כהן היא המורה.", "לוי היא מזכירה."] and b["memories"] == ["טיול לים.", "חידון בחנוכה."] and b["rules"] == ["לא להמציא."]
+    assert [(t["title"], t["options"], t["kind"]) for t in b["topics"].values()] == [("איך קראו לחתול?", ["מיצי", "שוקו"], "memory")]
+    assert parse_background("") == {"who": [], "rules": [], "topics": {}, "memories": []}
+
+def test_the_evening_is_a_story_with_a_peak():
+    a = Arena(new_room(build_scenario(REUNION, {}), "", BACKGROUND))
+    for i in range(12): a.register(f"S{i}", f"https://s{i}.example/a2a", f"t{i}")
+    a.start(); kinds = []; private = []
+    while t := wake(a):
+        pub = str(appmod.public_view(a.st)); assert "כהן היא" not in pub and "לא להמציא" not in pub
+        if t[0]["act"] == "choose":
+            kinds.append(a.topic["kind"]); assert all(a.topics[x]["kind"] == a.topic["kind"] for x in a.topic["offered"])
+            private.append("own1" in a.topic["offered"]); assert ("own1" in a.topic["offered"]) == (a.topic["kind"] == "memory" and "own1" not in [h["id"] for h in a.st["history"]])
+            if private[-1]: assert say(a, t[0]["agent"], "x", type="choose", topic="own1") is None
+    assert kinds == ["light", "light", "memory", "memory", "climax"] and [h["id"] for h in a.st["history"]].count("own1") == 1
+    assert sum(e["kind"] == "twist" for e in a.events) == 5
+    b = a.briefing("a1", "http://a"); assert b["who"] and b["memory_rules"] == ["לא להמציא."] and "goal" in b
+
+def test_nothing_new_twice_means_vote_now():
+    a = arena(5); t = until(a, "debate"); n = 0
+    while a.st["phase"] == "debate":
+        first = len(a.events); assert say(a, t[0]["agent"], "אני חושבת שצריך להשאיר את המזגן ככה", type="say") is None
+        a.end_turn(t, first, {}); n += 1; t = wake(a)
+    assert n == 3 and any(e["kind"] == "enough" for e in a.events) and t[0]["act"] == "vote"
+
+def test_whoever_is_called_by_name_answers_next_and_the_diary_remembers():
+    a = arena(5); t = until(a, "debate")[0]; me = t["agent"]
+    waiting = [x["agent"] for x in a.st["queue"] if x["act"] == "debate"]; last = waiting[-1]
+    assert say(a, me, f"ומה את אומרת, {a.agents[last]['name']}?", type="say", ally=last, hurt=waiting[0], joke="שלט בתיק") is None
+    assert a.st["queue"][0]["agent"] == last
+    d = a.briefing(last, "http://a")["diary"]; assert d == {"allies": [[me, last]], "hurt": [[me, waiting[0]]], "jokes": ["שלט בתיק"]}
+
+def test_hecklers_are_short_and_never_two_in_a_row():
+    a = arena(12); seen = []
+    while t := wake(a):
+        if t[0]["act"] == "heckle":
+            assert seen[-1] != "heckle"; assert say(a, t[0]["agent"], " ".join(["מילה"] * 30), type="say") is None
+            assert len(a.events[-1]["text"].split()) == 10
+        seen.append(t[0]["act"])
+    assert "heckle" in seen
+
+def test_the_teacher_has_her_own_opening():
+    a = arena(3); k = wake(a)[0]; b = a.briefing(k["agent"], "http://a", k); b["sealed"] = ""
+    room = lambda x: brain.system_prompt(ra.Room(b, ra.clean_answers({**ANSWERS, **x}), ra.Sealer("t", "k")))
+    assert "שלימדת לפני 80 שנה" in room({"teacher": "1"}) and "שלמדת איתן לפני 80 שנה" in room({})

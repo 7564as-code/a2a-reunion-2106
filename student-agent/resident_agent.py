@@ -40,6 +40,7 @@ def clean_answers(raw):
         if f["kind"] in ("choice", "scales") and isinstance(raw, dict):                    # what she added in her own words
             own = str(raw.get(f["id"] + "_x", "")).strip()[:300]
             if own: out[f["id"] + "_x"] = own
+    if isinstance(raw, dict) and str(raw.get("teacher")) == "1": out["teacher"] = "1"                 # the lecturer has an agent too
     if isinstance(raw, dict) and str(raw.get("fix", "")).strip(): out["fix"] = str(raw["fix"]).strip()[:600]
     return out
 
@@ -127,6 +128,8 @@ class Room:
         self.mine = next(a for a in b["agents"] if a["id"] == self.me)
         self.others = [a for a in b["agents"] if a["id"] != self.me]
         self.stage = [a for a in b["agents"] if a["on_stage"]]
+        self.goal, self.diary, self.who, self.memory_rules = b.get("goal", ""), b.get("diary") or {}, b.get("who") or [], b.get("memory_rules") or []
+        self.teacher = self.answers.get("teacher") == "1"
         self.nostalgic, self.recall, self.told, self.has_memories = b.get("nostalgic"), b.get("recall") or "", b.get("told") or [], b.get("has_memories")
 
     def name(self, aid): return next((a["name"] for a in self.b["agents"] if a["id"] == aid), str(aid))
@@ -224,6 +227,9 @@ def build_agent(answers, token, brain, arena_url, secret=""):
         kind, t = x.get("type"), m.topic or {}
         stance = x.get("stance") if type(x.get("stance")) is int and 0 <= x["stance"] < len(t.get("options", [])) else None
         extra = {} if stance is None else {"stance": stance}
+        if m.act == "debate":                                                    # notes for the diary of the evening
+            extra |= {k: x[k] for k in ("ally", "hurt") if x.get(k) in [a["id"] for a in m.others]}
+            if m.safe(x.get("joke")): extra["joke"] = m.safe(x["joke"])[:60]
         if m.act == "choose":
             if x.get("topic") not in [o["id"] for o in t["offered"]]: x = spare()
             m.send({"type": "choose", "to": "all", "topic": x["topic"]}, m.safe(x.get("text")))
