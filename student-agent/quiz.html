@@ -72,7 +72,7 @@ let S={i:0,a:{},end:false};
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const v=id=>String(S.a[id]??'').trim();
 const filled=(f,id)=>!!v(id)||(f.kind==='choice'&&!!v(id+'_x'));
-const empty=q=>q.fields.flatMap(f=>(f.kind==='scales'?f.pairs.map((_,i)=>f.id+i):[f.id]).filter(id=>!filled(f,id)));
+const empty=q=>q.fields.flatMap(f=>(f.kind==='scales'?f.pairs.map((_,i)=>f.id+i):[f.id]).filter(id=>!filled(f,id)).concat(f.ask&&!v(f.id+'_x')?[f.id+'_x']:[]));
 const done=q=>q.optional?empty(q).length<q.fields.length:!empty(q).length;
 const lacking=()=>Q.map((q,n)=>q.optional||done(q)?0:n+1).filter(Boolean);
 const pics={},sq=(q,n,on)=>pics[n+''+on]??=Knit.knit(Knit.square(q.fields[0].id,n,on),12).toDataURL();
@@ -85,7 +85,7 @@ Knit.scene($('hero'),w=>w<620?52:46,w=>w<620?5:w<1000?6:8,(g,n,R,w)=>{const wide
  const a=wide?34:2,z=w<620?15:14,y=w<620?[5,24]:[4,22];Knit.title(g,'מי תהיי',z,y[0],a,n-a);Knit.title(g,'בשנת 2106?',z,y[1],a,n-a);
  if(wide){Knit.put(g,4,1,robotGrid(7,1));Knit.put(g,n-32,1,robotGrid(19,1))}});
 Knit.scene($('edge'),3,w=>w<620?6:9,(g,n)=>{for(let i=0;i<n;i++){g[0][i]='r';g[1][i]=i%4<2?'y':'r';g[2][i]='r'}});
-const field=f=>f.kind==='choice'?`<fieldset><legend>${esc(f.label)}</legend><div class="ch">${f.options.map((o,i)=>`<label class="o"><input type="${f.max>1?'checkbox':'radio'}" name="${f.id}" id="${f.id}-${i}" value="${i}">${esc(o)}</label>`).join('')}</div><label class="add">להוסיף במילים שלך<small>לא חובה, אבל כל משפט שלך הופך את הסוכנת לדומה לך יותר</small><input type="text" id="${f.id}_x" maxlength="300" autocomplete="off"></label></fieldset>`
+const field=f=>f.kind==='choice'?`<fieldset><legend>${esc(f.label)}</legend><div class="ch">${f.options.map((o,i)=>`<label class="o"><input type="${f.max>1?'checkbox':'radio'}" name="${f.id}" id="${f.id}-${i}" value="${i}">${esc(o)}</label>`).join('')}</div><label class="add">${f.ask?esc(f.ask)+'<small>משפט אחד מספיק. כאן באמת רואים מי את</small>':'להוסיף במילים שלך<small>לא חובה, אבל כל משפט שלך הופך את הסוכנת לדומה לך יותר</small>'}<input type="text" id="${f.id}_x" maxlength="300" autocomplete="off"></label></fieldset>`
  :f.kind==='scales'?f.pairs.map((s,i)=>`<label class="s no"><span>${esc(s[0])}</span><span>${esc(s[1])}</span><input type="range" min="1" max="5" value="3" id="${f.id+i}" aria-label="${esc(s[0]+' מול '+s[1])}"></label>`).join('')+`<label>רוצה להוסיף משהו במילים שלך? (לא חובה)<input type="text" id="${f.id}_x" maxlength="300" autocomplete="off"></label>`
  :`<label>${esc(f.label)}${f.kind==='area'?`<textarea id="${f.id}" maxlength="600"></textarea>`:`<input type="text" id="${f.id}" maxlength="${f.id==='name'?40:600}" autocomplete="off">`}</label>`;
 function draw(focus){

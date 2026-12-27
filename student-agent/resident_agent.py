@@ -47,7 +47,7 @@ def clean_answers(raw):
 def missing(a):
     """Numbers of the questions that still need an answer. Everything is required, except questions marked optional."""
     need = lambda f: [f"{f['id']}{i}" for i in range(len(f["pairs"]))] if f["kind"] == "scales" else [f["id"]]
-    return [n for n, q in enumerate(QUESTIONS, 1) if not q.get("optional") and any(not a.get(k) and not (f["kind"] == "choice" and a.get(k + "_x")) for f in q["fields"] for k in need(f))]
+    return [n for n, q in enumerate(QUESTIONS, 1) if not q.get("optional") and any(f.get("ask") and not a.get(f["id"] + "_x") or any(not a.get(k) and not (f["kind"] == "choice" and a.get(k + "_x")) for k in need(f)) for f in q["fields"])]
 
 
 def writing_style(msg):
@@ -70,7 +70,7 @@ def persona_text(a):
                 if v: lines.append("- " + (f"באמצע בין \"{x}\" ל\"{y}\"" if v == 3 else ("מאוד: " if v in (1, 5) else "נוטה ל: ") + (x if v < 3 else y)))
             if a.get(f["id"] + "_x"): lines.append("- ועוד עליי, במילים שלי: " + a[f["id"] + "_x"])
         elif f["kind"] == "choice" and f.get("ai"):
-            said = [f["options"][int(n)] for n in a.get(f["id"], "").split(",") if n] + ([f"ובמילים שלי: {a[f['id'] + '_x']}"] if a.get(f["id"] + "_x") else [])
+            said = [f["options"][int(n)] for n in a.get(f["id"], "").split(",") if n] + ([f"{f.get('ask', 'ובמילים שלי').rstrip('?')}: {a[f['id'] + '_x']}"] if a.get(f["id"] + "_x") else [])
             if said: lines.append(f"- {f['ai']}: {'; '.join(said)}")
         elif f.get("ai") and a.get(f["id"]):
             lines.append(f"- {f['ai']}: {a[f['id']]}")

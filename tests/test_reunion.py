@@ -218,13 +218,14 @@ def full_answers():
         for f in q["fields"]:
             if f["kind"] == "scales": a.update({f"{f['id']}{i}": "2" for i in range(len(f["pairs"]))})
             else: a[f["id"]] = "0" if f["kind"] == "choice" else "תשובה"
+            if f.get("ask"): a[f["id"] + "_x"] = "משפט שלי"
     return a
 
 def test_every_question_is_required_except_the_optional_one(monkeypatch):
     a = full_answers(); assert ra.missing(ra.clean_answers(a)) == [] and [q["title"] for q in ra.QUESTIONS if q.get("optional")] == [ra.QUESTIONS[-1]["title"]]
     sent = []; monkeypatch.setattr(ra.httpx, "post", lambda u, **k: sent.append(k["json"]) or httpx.Response(200, json={"agent_id": "a1"}))
     go = lambda x: agent_for(rules).post("/connect", json={"password": "tok", "answers": x, "room": "ABC123"})
-    for k in ("name", "p4", "s6", "role", "bag"): assert go({x: y for x, y in a.items() if x != k}).status_code == 400
+    for k in ("name", "p4", "s6", "role", "bag", "fight_x", "angr_x", "bad_x"): assert go({x: y for x, y in a.items() if x != k}).status_code == 400
     assert not sent and go(a).status_code == 200 and "sealed" in sent[0]
 
 def test_several_choices_and_own_words():
