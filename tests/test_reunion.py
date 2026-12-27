@@ -154,7 +154,7 @@ def agent_for(b, url="http://arena"): return TestClient(ra.build_agent(ANSWERS, 
 
 def test_answers_become_a_persona():
     a = ra.clean_answers(ANSWERS); p = ra.persona_text(a)
-    assert "junk" not in a and "ריקי" in p and "מאוד: קצר ולעניין" in p and "זורקת בדיחה" in p and "מאריכה אותיות" in p and "הגובה" not in p
+    assert "junk" not in a and "ריקי" in p and "מאוד: קצר ולעניין" in p and "זורקת בדיחה" in p and "נוו" not in p and "מאריכה אותיות" in ra.voice_text(a) and "נוו איפה אתתת" in ra.voice_text(a) and "הגובה" not in p
     assert ra.clean_answers({"s0": "9", "role": "99", "name": "x" * 5000}) == {"name": "x" * 600} and ra.clean_answers(None) == {}
 
 def test_off_limits_words_are_blocked():
@@ -241,3 +241,30 @@ def test_llm_brain_and_its_fallback(monkeypatch):
     def boom(s, u): raise TimeoutError
     monkeypatch.setattr(brain, "ask_llm", boom)
     assert brain.decide(m)["type"] == "vote" and brain.create(m)[1] and brain.answer(m, {"name": "x"}, "y")[1]
+
+def test_preview_uses_her_own_words_and_hides_what_is_off_limits(monkeypatch):
+    seen = []
+    monkeypatch.setattr(brain, "ask_llm", lambda s, u: seen.append(s) or {"messages": ["הציונים שלי", "טוב נו", "וואי"]})
+    out = agent_for(brain).post("/preview", json={"password": "tok", "answers": ANSWERS}).json()
+    assert out == {"messages": ["טוב נו", "וואי"]} and "נוו איפה אתתת" in seen[0] and "אסור להזכיר" in seen[0]
+
+def test_shared_memories_are_dealt_once_and_stay_private():
+    from orchestrator.engine import parse_memories
+    assert parse_memories("כותרת\n* אחד\n•  שני\n\n") == ["אחד", "שני"] and parse_memories("א\nב") == ["א", "ב"] and parse_memories(None) == []
+    names = [f"זיכרון{i}" for i in range(6)]
+    a = Arena(new_room(build_scenario(REUNION, {}), "", names))
+    for i in range(10): a.register(f"S{i}", f"https://s{i}.example/a2a", f"t{i}")
+    a.start(); dealt = []
+    while t := wake(a):
+        for x in t:
+            b = a.briefing(x["agent"], "http://a", x)
+            if b["recall"]: dealt.append(b["recall"]); assert x["act"] == "debate" and b["recall"] in b["told"]
+        assert "זיכרון" not in str(appmod.public_view(a.st))
+    assert len(dealt) == len(set(dealt)) and len(dealt) >= 3
+    d = c.post("/api/rooms", headers=H, json={"memories": "* סוד"}).json()
+    assert "סוד" not in c.get(f"/api/rooms/{d['code']}").text and store.rooms[d["code"]]
+
+def test_memory_prompt_does_not_invite_inventing():
+    a = arena(5); t = until(a, "debate")[0]; b = a.briefing(t["agent"], "http://a", {**t, "nostalgic": True, "recall": "חידון חנוכה"}); b["sealed"] = ""
+    m = ra.Room(b, ra.clean_answers(ANSWERS), ra.Sealer("tok", "k")); assert "חידון חנוכה" in brain.nostalgia(m)
+    m.recall = ""; assert "בלי להמציא" in brain.nostalgia(m)

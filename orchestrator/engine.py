@@ -12,6 +12,7 @@ TOPICS = {t["id"]: t for t in json.loads((pathlib.Path(__file__).parent.parent /
 ROBOTS = 30                    # how many different robots robots.js can draw
 BATCH = 5                      # votes and farewells: this many agents are woken together
 GRABS_PER_ROUND = 2            # microphone grabs in one round; besides, one per resident per topic
+NOSTALGIA = 1 / 3               # how many of the lines on stage miss the old days
 DOZE = 0.12                    # chance that a resident on stage falls asleep in the middle of her sentence
 MAX_TEXT, MAX_SEALED = 320, 60_000
 
@@ -21,10 +22,18 @@ def pair_key(token, room, sender):
     return hmac.new(token.encode(), f"{room}:{sender}".encode(), hashlib.sha256).hexdigest()
 
 
-def new_room(scenario, group=""):
+def parse_memories(text):
+    """Shared memories, one per line. If some lines start with a bullet, only those count, so headings are skipped."""
+    lines = [" ".join(x.split()) for x in str(text or "").splitlines()]
+    marked = [x.lstrip("*•-– ").strip() for x in lines if x[:1] in ("*", "•", "-", "–")]
+    return [x[:300] for x in (marked or lines) if x][:60]
+
+
+def new_room(scenario, group="", memories=()):
     alpha = string.ascii_uppercase + string.digits
     return {"code": "".join(secrets.choice(alpha) for _ in range(6)), "admin_key": secrets.token_urlsafe(12), "secret": secrets.token_urlsafe(24),
             "group": group, "scenario": scenario, "agents": {}, "events": [], "seen": [], "status": "lobby", "phase": "lobby",
+            "memories": random.sample(list(memories), len(memories)), "told": [], "has_memories": bool(memories),
             "queue": [], "now": None, "topic": None, "stage": [], "history": [], "lock_until": 0, "result": None, "rev": 0, "created": time.time()}
 
 
@@ -66,6 +75,7 @@ class Arena:
             if st["queue"]:
                 n = BATCH if st["queue"][0]["act"] in ("vote", "farewell") else 1
                 tasks, st["queue"] = st["queue"][:n], st["queue"][n:]
+                st["told"] += [t["recall"] for t in tasks if t.get("recall")]
                 return tasks
             self._advance()
         return []
@@ -106,6 +116,10 @@ class Arena:
         q = [{"agent": k, "act": "debate", **({"doze": True} if random.random() < DOZE else {})} for k in random.sample(self.st["stage"], len(self.st["stage"]))]
         crowd = [k for k in self.alive() if k not in self.st["stage"]]
         for k in random.sample(crowd, min(self.limits["hecklers"], len(crowd))): q.insert(random.randint(1, len(q)), {"agent": k, "act": "heckle"})
+        for x in q:                                                             # every shared memory is dealt once in an evening
+            if x["act"] == "debate" and not x.get("doze") and random.random() < NOSTALGIA:
+                x["nostalgic"] = True
+                if self.st["memories"]: x["recall"] = self.st["memories"].pop()
         self.log("round", n=t["round"]); self._phase("debate", q)
 
     def _verdict(self):
@@ -173,6 +187,7 @@ class Arena:
                 "topic": self.public_topic(), "can_grab": self.can_grab(aid), "history": st["history"],
                 "agents": [{**self.public_agent(k), **({} if k == aid else {"url": a["endpoint"], "key": pair_key(a["token"], code, aid)})} for k, a in self.agents.items()],
                 "messages": keep(words[-24:]), "about_me": keep([e for e in words if e.get("to") == aid][-4:]),
+                "nostalgic": bool((task or {}).get("nostalgic")), "recall": (task or {}).get("recall", ""), "told": st["told"][-8:], "has_memories": st["has_memories"],
                 "sealed": self.agents[aid]["sealed"], "memory": self.agents[aid]["memory"]}          # only her own, and only she can open them
 
     # ---------- copies that agents send to the arena ----------

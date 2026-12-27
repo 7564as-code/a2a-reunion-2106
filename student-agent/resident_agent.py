@@ -72,11 +72,16 @@ def persona_text(a):
         elif f["kind"] == "choice" and f.get("ai"):
             said = [f["options"][int(n)] for n in a.get(f["id"], "").split(",") if n] + ([f"{f.get('ask', 'ובמילים שלי').rstrip('?')}: {a[f['id'] + '_x']}"] if a.get(f["id"] + "_x") else [])
             if said: lines.append(f"- {f['ai']}: {'; '.join(said)}")
-        elif f.get("ai") and a.get(f["id"]):
+        elif f.get("ai") and a.get(f["id"]) and not f.get("voice"):
             lines.append(f"- {f['ai']}: {a[f['id']]}")
-    if a.get("msg"): lines.append("- סגנון הכתיבה שלי: " + writing_style(a["msg"]))
     if a.get("fix"): lines.append("- תיקון חשוב שלי, אחרי בדיקה: " + a["fix"])
     return "\n".join(lines)
+
+
+def voice_text(a):
+    """What she really wrote, word for word: the best lesson in how she talks."""
+    lines = [f"- {f['ai']}: \"{a[f['id']]}\"" for f in FIELDS if f.get("voice") and a.get(f["id"])]
+    return "\n".join(lines + ([f"- מדידה של ההודעה הראשונה: {writing_style(a['msg'])}"] if a.get("msg") else []))
 
 
 SMALL = set("אין שום כלום הכל הכול מותר משנה בסדר דבר נושא נושאים שלי שלך עליי עלי על של את לא או גם כל זה אני יותר בבקשה לצחוק צוחקים".split())
@@ -116,14 +121,13 @@ class Room:
         self.sealer, self.me = sealer, b["you"]
         self.answers = sealer.open(b.get("sealed")) or answers
         self.card = sealer.open(b.get("memory"))
-        self.persona, self.off_limits = persona_text(self.answers), off_limits(self.answers)
+        self.persona, self.voice, self.off_limits = persona_text(self.answers), voice_text(self.answers), off_limits(self.answers)
         self.act, self.doze, self.can_grab, self.topic, self.history = b.get("act"), b.get("doze"), b.get("can_grab"), b.get("topic"), b["history"]
         self.messages, self.about_me = b["messages"], b["about_me"]
         self.mine = next(a for a in b["agents"] if a["id"] == self.me)
         self.others = [a for a in b["agents"] if a["id"] != self.me]
         self.stage = [a for a in b["agents"] if a["on_stage"]]
-        n = (self.topic or {}).get("n", 0) + (self.topic or {}).get("round", 0)
-        self.nostalgic = (n + int(self.me[1:] or 0)) % 3 == 0                    # about every third line on stage misses the old days
+        self.nostalgic, self.recall, self.told, self.has_memories = b.get("nostalgic"), b.get("recall") or "", b.get("told") or [], b.get("has_memories")
 
     def name(self, aid): return next((a["name"] for a in self.b["agents"] if a["id"] == aid), str(aid))
 
@@ -186,7 +190,8 @@ def build_agent(answers, token, brain, arena_url, secret=""):
     @app.post("/preview")
     def preview(body: dict):
         owner(body); a = clean_answers(body.get("answers"))
-        try: return {"messages": [str(x)[:400] for x in brain.sample(persona_text(a))][:3]}
+        no = off_limits(a)
+        try: return {"messages": [x for x in (str(x)[:400] for x in brain.sample(persona_text(a), voice_text(a), no)) if not blocked(x, no)][:3]}
         except Exception as e:
             print(f"preview failed: {type(e).__name__}: {e}"); raise HTTPException(502, "ה-AI לא ענה. בדקי שהמפתח ANTHROPIC_API_KEY נכון ושיש בו יתרה.")
 

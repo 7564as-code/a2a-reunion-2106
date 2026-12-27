@@ -16,7 +16,7 @@ button,select{font:700 17px "Miriam Libre",Arial,sans-serif;min-height:48px;padd
 <style>
 #lead{margin-block:18px 22px}#lead p{margin:0;max-width:70ch;font-size:19px}
 main{background:var(--l);color:var(--ink);padding-bottom:60px}.g{max-width:1180px;margin:auto;padding:30px 16px 0;display:grid;grid-template-columns:2fr 3fr;gap:40px}@media(max-width:760px){.g{grid-template-columns:1fr}}h2{font-size:29px;margin-bottom:12px}
-label{display:block;font-weight:700;margin-bottom:12px}input{display:block;width:100%;margin-top:4px;padding:11px;font:17px "Miriam Libre",Arial,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:0}
+label{display:block;font-weight:700;margin-bottom:12px}.nt{font-size:15px;margin:-4px 0 14px}textarea{resize:vertical}input,textarea{display:block;width:100%;margin-top:4px;padding:11px;font:17px "Miriam Libre",Arial,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:0}
 .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 14px}#out{font-weight:700}
 </style></head><body>
 <h1 class="vh">פגישת מחזור 2106</h1><div class="k"><canvas id="hero" aria-hidden="true"></canvas></div>
@@ -24,6 +24,7 @@ label{display:block;font-weight:700;margin-bottom:12px}input{display:block;width
 <main><div class="k"><canvas id="edge" aria-hidden="true"></canvas></div><div class="g">
 <form id="in"><h2>כניסה לחדר</h2><label>קוד החדר<input id="code" maxlength="12" autocomplete="off" dir="ltr"></label><button>לחדר</button></form>
 <form id="mk"><h2>למורה: פתיחת חדר</h2><label>מפתח המורה (ARENA_ADMIN_TOKEN)<input id="tok" type="password" autocomplete="off" dir="ltr"></label><label>שם הקבוצה<input id="grp"></label>
+<label>זיכרונות משותפים, כל אחד בשורה (לא חובה)<textarea id="mem" rows="6" maxlength="12000"></textarea></label><p class="nt">הזיכרונות נשמרים רק בחדר הזה ועוברים רק לסוכנות. הם לא בגיטהאב ולא מוצגים כאן אחר כך. כל זיכרון עולה לכל היותר פעם אחת בערב.</p>
 <div class="f" id="nums"></div><button>פתיחת חדר</button><p id="out" role="status"></p></form>
 </div></main>
 <script src="/knit.js"></script><script src="/robots.js"></script><script>
@@ -42,6 +43,6 @@ $('nums').innerHTML=Object.entries(NUM).map(([k,t])=>`<label>${t}<input type="nu
 fetch('/api/reunion').then(r=>r.json()).then(d=>{for(const k in NUM)$('p_'+k).placeholder=d.defaults[k]}).catch(()=>{});
 $('in').onsubmit=e=>{e.preventDefault();const v=$('code').value.trim().toUpperCase();if(v)location='/room/'+encodeURIComponent(v)};
 $('mk').onsubmit=async e=>{e.preventDefault();const params={};for(const k in NUM){const v=$('p_'+k).value;if(v!=='')params[k]=+v}
- try{const r=await fetch('/api/rooms',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+$('tok').value},body:JSON.stringify({group:$('grp').value,params})}),d=await r.json();
+ try{const r=await fetch('/api/rooms',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+$('tok').value},body:JSON.stringify({group:$('grp').value,memories:$('mem').value,params})}),d=await r.json();
   if(!r.ok){$('out').textContent=r.status===401?'המפתח לא נכון':typeof d.detail==='string'?d.detail:'הפתיחה נכשלה';return}location='/room/'+d.code+'#key='+d.admin_key}catch(x){$('out').textContent='אין קשר עם השרת'}};
 </script></body></html>

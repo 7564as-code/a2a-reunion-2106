@@ -24,7 +24,7 @@ A2A גרסה 0.3.0: כרטיס סוכן ב-`/.well-known/agent-card.json`, ו-JS
 - אחרי `refuse` החוטפת לא מדברת בתור הזה.
 
 ## תדריך
-נשלח בתוך `turn`, וגם ב-`GET /api/rooms/<קוד>/briefing?me=<המזהה שלך>`: `room, you, phase, act, doze, topic, can_grab, history, agents, messages, about_me, sealed, memory`, ו-`arena {url, key}`.
+נשלח בתוך `turn`, וגם ב-`GET /api/rooms/<קוד>/briefing?me=<המזהה שלך>`: `room, you, phase, act, doze, topic, can_grab, history, agents, messages, about_me, nostalgic, recall, told, sealed, memory`, ו-`arena {url, key}`.
 
 ## אימות
 `Authorization: Bearer <key>` בכל הודעה.

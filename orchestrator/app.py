@@ -3,7 +3,7 @@ from hmac import compare_digest
 import httpx
 from fastapi import FastAPI, HTTPException, Header, Request
 from fastapi.responses import HTMLResponse, Response
-from .engine import MAX_SEALED, TOPICS, Arena, new_room, pair_key
+from .engine import MAX_SEALED, TOPICS, Arena, new_room, pair_key, parse_memories
 from .store import make_store
 from .validation import build_scenario
 
@@ -61,7 +61,8 @@ def script(request: Request): return Response((ROOT / request.url.path.rsplit("/
 async def create_room(body: dict | None = None, authorization: str = Header("")):
     master(authorization)
     body = body or {}
-    st = new_room(build_scenario(REUNION, body.get("params")), str(body.get("group", ""))[:60])
+    if len(str(body.get("memories") or "")) > 12_000: raise HTTPException(400, "רשימת הזיכרונות ארוכה מדי")
+    st = new_room(build_scenario(REUNION, body.get("params")), str(body.get("group", ""))[:60], parse_memories(body.get("memories")))
     await store.create(st["code"], st)
     return {"code": st["code"], "admin_key": st["admin_key"], "join_url": f"/room/{st['code']}"}
 
